@@ -133,3 +133,98 @@ export function validateReferenceCombinations(json: string, uploadedNodeIds: str
   }
   return null
 }
+
+/**
+ * 无服装模式：从自定义工作流中剔除服装图片节点，生成两图版副本（不改原 JSON）。
+ * - 直接引用服装图的 image / images.image_N 输入会被删除，同组编号重新连续编号；
+ * - ReferenceLatent 这类「附加参考」节点在 latent 来源被剔除时自动旁路（conditioning 直通）；
+ * - 剔除后不再被输出节点引用的孤立节点会被清理；
+ * - 若仍有无法自动处理的连线，抛错提示改用两图工作流，而不是提交残缺工作流。
+ */
+export function stripCostumeNode(json: string, costumeNodeId: string): string {
+  const workflow = parseParameterWorkflow(json)
+  if (!workflow) throw new Error('工作流 JSON 无效，无法切换无服装模式')
+  if (!costumeNodeId || costumeNodeId === 'none' || !workflow[costumeNodeId]) return json
+  const wf: ParameterWorkflow = JSON.parse(JSON.stringify(workflow))
+  delete wf[costumeNodeId]
+
+  const isLink = (v: unknown): v is [string, number] =>
+    Array.isArray(v) && typeof v[0] === 'string' && typeof v[1] === 'number'
+  const imageInput = /^(?:images\.image_\d+|image\d*)$/
+
+  for (let round = 0; round < 50; round++) {
+    let changed = false
+    for (const [nodeId, node] of Object.entries(wf)) {
+      for (const [input, value] of Object.entries(node.inputs)) {
+        if (!isLink(value) || wf[value[0]]) continue
+        // 引用了已被剔除的节点
+        if (input === 'image' || input === 'pixels') {
+          // 缩放 / VAEEncode 等中间节点失去图片来源，整节点删除并继续传播
+          delete wf[nodeId]
+          changed = true
+          break
+        } else if (imageInput.test(input)) {
+          delete node.inputs[input]
+          changed = true
+        } else if (input === 'latent' && isLink(node.inputs.conditioning) && wf[node.inputs.conditioning[0]]) {
+          // ReferenceLatent 旁路：下游改接 conditioning 来源，随后删除本节点
+          const bypass = node.inputs.conditioning
+          for (const other of Object.values(wf)) {
+            for (const [k, v] of Object.entries(other.inputs)) {
+              if (isLink(v) && v[0] === nodeId) other.inputs[k] = [...bypass]
+            }
+          }
+          delete wf[nodeId]
+          changed = true
+          break
+        } else {
+          throw new Error(
+            `无服装模式无法自动剔除服装节点：节点 ${nodeId}「${node._meta?.title || node.class_type}」的 ${input} 依赖服装图，请改用两图工作流或关闭无服装模式`
+          )
+        }
+      }
+    }
+    if (!changed) break
+  }
+
+  // images.image_N / imageN 重新连续编号，避免 autogrow 组出现空缺
+  for (const node of Object.values(wf)) {
+    for (const pattern of [/^images\.image_(\d+)$/, /^image(\d+)$/]) {
+      const keys = Object.keys(node.inputs)
+        .map((k) => ({ k, m: k.match(pattern) }))
+        .filter((x): x is { k: string; m: RegExpMatchArray } => Boolean(x.m))
+        .sort((a, b) => Number(a.m[1]) - Number(b.m[1]))
+      if (!keys.length) continue
+      const values = keys.map(({ k }) => node.inputs[k])
+      keys.forEach(({ k }) => delete node.inputs[k])
+      values.forEach((v, i) => {
+        node.inputs[pattern.source.startsWith('^images') ? `images.image_${i + 1}` : `image${i + 1}`] = v
+      })
+    }
+  }
+
+  // 清理不再被输出节点引用的孤立节点（如服装缩放 / VAEEncode 链）
+  const outputs = Object.entries(wf).filter(([, n]) => /SaveImage|PreviewImage/.test(n.class_type)).map(([id]) => id)
+  if (outputs.length) {
+    const keep = new Set<string>()
+    const visit = (id: string) => {
+      if (keep.has(id) || !wf[id]) return
+      keep.add(id)
+      for (const v of Object.values(wf[id].inputs)) if (isLink(v)) visit(v[0])
+    }
+    outputs.forEach(visit)
+    for (const id of Object.keys(wf)) if (!keep.has(id)) delete wf[id]
+  }
+
+  // 参考组合声明中去掉含服装节点的组合；无可用组合时删除声明
+  for (const node of Object.values(wf)) {
+    const combos = node._meta?.studio?.referenceCombinations
+    if (Array.isArray(combos)) {
+      const kept = combos.filter((row) => Array.isArray(row) && !row.includes(costumeNodeId))
+      if (kept.length) node._meta!.studio!.referenceCombinations = kept
+      else if (node._meta?.studio) delete node._meta.studio.referenceCombinations
+    }
+  }
+
+  return JSON.stringify(wf, null, 2)
+}

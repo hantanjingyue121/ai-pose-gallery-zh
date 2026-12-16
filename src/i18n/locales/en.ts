@@ -570,6 +570,11 @@ const dict: Record<string, string> = {
   "ギア · 现实服装": "ギア · Realistic outfits",
   "ギア（@giaaibusi）": "ギア (@giaaibusi)",
   "ギア · 动漫服装": "ギア · Anime outfits",
+  "无服装": "No outfit",
+  "不使用服装参考图，穿着由提示词描述": "No outfit reference; clothing is described in the prompt",
+  "已开启无服装模式：不使用服装参考图": "No-outfit mode on: outfit reference will not be used",
+  "已关闭无服装模式": "No-outfit mode off",
+  "角色配方槽 ({count}/{total})": "Recipe slots ({count}/{total})",
 }
 
 export default dict

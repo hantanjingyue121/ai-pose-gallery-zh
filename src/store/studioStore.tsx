@@ -87,6 +87,7 @@ interface StudioContextValue {
   refreshStitchPreview: () => Promise<void>
   setPortrait: (item: PortraitItem | null) => void
   setCostume: (item: CostumeItem | null) => void
+  setNoCostume: (val: boolean) => void
   setPose: (item: PoseItem | null) => void
   togglePortrait: (item: PortraitItem) => void
   toggleCostume: (item: CostumeItem) => void
@@ -122,6 +123,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       return {
         portrait: parsed.portrait ?? null,
         costume: parsed.costume ?? null,
+        noCostume: Boolean(parsed.noCostume),
         pose: parsed.pose ?? null,
         extraImages: Array.isArray(parsed.extraImages) ? parsed.extraImages : [],
       }
@@ -204,6 +206,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setRecipe({
           portrait: savedRecipe.portrait ?? null,
           costume: savedRecipe.costume ?? null,
+          noCostume: Boolean(savedRecipe.noCostume),
           pose: savedRecipe.pose ?? null,
           workflowImages: savedRecipe.workflowImages ?? {},
           workflowImagesIdentity: savedRecipe.workflowImagesIdentity,
@@ -277,7 +280,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }
 
   const setPortrait = (portrait: PortraitItem | null) => setRecipe((r) => ({ ...r, portrait }))
-  const setCostume = (costume: CostumeItem | null) => setRecipe((r) => ({ ...r, costume }))
+  const setCostume = (costume: CostumeItem | null) => setRecipe((r) => ({ ...r, costume, noCostume: costume ? false : r.noCostume }))
+  const setNoCostume = (noCostume: boolean) => {
+    setRecipe((r) => ({ ...r, noCostume }))
+    toast.success(noCostume ? t('已开启无服装模式：不使用服装参考图') : t('已关闭无服装模式'))
+  }
   const setPose = (pose: PoseItem | null) => setRecipe((r) => ({ ...r, pose }))
 
   const setPoseDepthMode = (val: boolean) => {
@@ -300,8 +307,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     toast.success(remove ? t('已移除人像') : t('已选人像：{name}', { name: portraitStyle(item) }))
   }
   const toggleCostume = (item: CostumeItem) => {
-    const remove = recipe.costume?.id === item.id && (recipe.costume.selectedView || 'front') === (item.selectedView || 'front')
-    setRecipe((r) => ({ ...r, costume: remove ? null : item }))
+    const remove = !recipe.noCostume && recipe.costume?.id === item.id && (recipe.costume.selectedView || 'front') === (item.selectedView || 'front')
+    setRecipe((r) => ({ ...r, costume: remove ? null : item, noCostume: remove ? r.noCostume : false }))
     toast.success(remove ? t('已移除服装') : t('已选服装：{name}', { name: costumeName(item) }))
   }
   const togglePose = (item: PoseItem) => {
@@ -367,7 +374,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [activeComfyParams, idbHydrated])
 
   const clearRecipe = () => {
-    setRecipe({ portrait: null, costume: null, pose: null, extraImages: [] })
+    setRecipe({ portrait: null, costume: null, noCostume: false, pose: null, extraImages: [] })
     toast.success(t('已清空配方'))
   }
 
@@ -381,9 +388,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       portrait: portraitPool.length
         ? portraitPool[Math.floor(Math.random() * portraitPool.length)]
         : prev.portrait,
-      costume: costumePool.length
-        ? costumePool[Math.floor(Math.random() * costumePool.length)]
-        : prev.costume,
+      costume: prev.noCostume
+        ? prev.costume
+        : costumePool.length
+          ? costumePool[Math.floor(Math.random() * costumePool.length)]
+          : prev.costume,
       pose: posePool.length
         ? { ...posePool[Math.floor(Math.random() * posePool.length)], useDepth: poseDepthMode }
         : prev.pose,
@@ -406,7 +415,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       toast.info(scope === 'similar' ? t('没有其他同类素材，可切到“全部”再试') : t('没有其他可用素材'))
       return
     }
-    setRecipe((previous) => ({ ...previous, [slot]: next[slot] }))
+    setRecipe((previous) => ({ ...previous, [slot]: next[slot], noCostume: slot === 'costume' ? false : previous.noCostume }))
     toast.success(t('已更换{slot}，其他参考保持不变', { slot: t({ portrait: '人像', costume: '服装', pose: '姿势' }[slot]) }))
   }
 
@@ -569,7 +578,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     const configSnapshot = apiConfig
     const recipeSnapshot = apiConfig.activeProvider === 'pixai' ? { ...recipe, workflowImages: {}, workflowImagesIdentity: undefined } : recipe
     const finalPrompt = overridePrompt ?? customPrompt ?? buildRecipePrompt(recipeSnapshot, configSnapshot.stylePreset, configSnapshot.activeProvider === 'comfyui' && recipeSnapshot.workflowImagesIdentity === workflowIdentity(configSnapshot.comfyuiParams.workflowJson) ? Object.values(recipeSnapshot.workflowImages || {}) : [])
-    let record: ActiveTask = { provider: configSnapshot.activeProvider, baseUrl: configSnapshot.providers[configSnapshot.activeProvider].baseUrl, prompt: finalPrompt, summary: [recipeSnapshot.portrait?.发型名称, recipeSnapshot.costume?.服装名称, recipeSnapshot.pose?.姿势名称].filter(Boolean).join(' + ') || '自定义合成' }
+    let record: ActiveTask = { provider: configSnapshot.activeProvider, baseUrl: configSnapshot.providers[configSnapshot.activeProvider].baseUrl, prompt: finalPrompt, summary: [recipeSnapshot.portrait?.发型名称, recipeSnapshot.noCostume ? '无服装' : recipeSnapshot.costume?.服装名称, recipeSnapshot.pose?.姿势名称].filter(Boolean).join(' + ') || '自定义合成' }
     isGeneratingRef.current = true
     setIsGenerating(true)
     setGeneratingModel(PROVIDER_META[configSnapshot.activeProvider].models.find((model) => model.value === configSnapshot.providers[configSnapshot.activeProvider].model)?.label || PROVIDER_META[configSnapshot.activeProvider].shortName)
@@ -638,6 +647,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         refreshStitchPreview,
         setPortrait,
         setCostume,
+        setNoCostume,
         setPose,
         togglePortrait,
         toggleCostume,

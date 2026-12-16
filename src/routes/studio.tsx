@@ -99,6 +99,7 @@ function StudioPage() {
     startGeneration,
     setPortrait,
     setCostume,
+    setNoCostume,
     setPose,
     toggleRecipePoseDepth,
     addExtraImage,
@@ -293,12 +294,12 @@ function StudioPage() {
 
   const missingReferences = activeProvider === 'comfyui' ? [
     { label: '人像', node: apiConfig.comfyuiParams.portraitNodeId, image: recipe.portrait },
-    { label: '服装', node: apiConfig.comfyuiParams.costumeNodeId, image: recipe.costume },
+    ...(recipe.noCostume ? [] : [{ label: '服装', node: apiConfig.comfyuiParams.costumeNodeId, image: recipe.costume }]),
     { label: '姿势', node: apiConfig.comfyuiParams.poseNodeId, image: recipe.pose },
-  ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : activeProvider === 'pixai' ? [['人像', recipe.portrait], ['服装', recipe.costume], ['姿势', recipe.pose]].filter(([, image]) => !image).map(([label]) => String(label)) : []
+  ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : activeProvider === 'pixai' ? [['人像', recipe.portrait], ['服装', recipe.noCostume ? null : recipe.costume], ['姿势', recipe.pose]].filter(([, image]) => !image).map(([label]) => String(label)) : []
 
   const extraImages = recipe.extraImages || []
-  const hasStitchRefs = Boolean(recipe.portrait || recipe.costume || recipe.pose || extraImages.length > 0)
+  const hasStitchRefs = Boolean(recipe.portrait || (!recipe.noCostume && recipe.costume) || recipe.pose || extraImages.length > 0)
   const hasAnyRef = hasStitchRefs || activeWorkflowImages.length > 0
 
   const processFiles = async (files: File[]) => {
@@ -411,8 +412,8 @@ function StudioPage() {
     if (activeProvider === 'comfyui') {
       const cp = apiConfig.comfyuiParams
       const workflowImages = recipe.workflowImagesIdentity === workflowIdentity(cp.workflowJson) ? recipe.workflowImages || {} : {}
-      const selected = [recipe.portrait ? cp.portraitNodeId : '', recipe.costume ? cp.costumeNodeId : '', recipe.pose ? cp.poseNodeId : '', ...Object.keys(workflowImages)].filter((id) => id && id !== 'none')
-      const combinationError = validateReferenceCombinations(cp.workflowJson, selected)
+      const selected = [recipe.portrait ? cp.portraitNodeId : '', !recipe.noCostume && recipe.costume ? cp.costumeNodeId : '', recipe.pose ? cp.poseNodeId : '', ...Object.keys(workflowImages)].filter((id) => id && id !== 'none')
+      const combinationError = recipe.noCostume ? null : validateReferenceCombinations(cp.workflowJson, selected)
       if (combinationError) { toast.error(combinationError); setShowAdvanced(true); return }
     }
     if (missingReferences.length) {
@@ -547,7 +548,17 @@ function StudioPage() {
 
               {/* 服装槽 */}
               <div className={`relative flex min-w-0 flex-wrap items-start gap-2.5 rounded-xl bg-background p-2.5 ${showReferenceErrors && missingReferences.includes('服装') ? 'ring-1 ring-destructive' : ''}`}>
-                {recipe.costume ? (
+                {recipe.noCostume ? (
+                  <div className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-muted-foreground">
+                    <div className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+                      <ShirtIcon className="size-4 opacity-40" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium text-foreground">{t('无服装')}</div>
+                      <div className="line-clamp-2 text-[11px] leading-snug">{t('不使用服装参考图，穿着由提示词描述')}</div>
+                    </div>
+                  </div>
+                ) : recipe.costume ? (
                   <>
                     <button type="button" aria-label={t('放大服装参考图')} className="shrink-0 cursor-zoom-in overflow-hidden rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring" onClick={() => {
                       const item = recipe.costume
@@ -603,7 +614,15 @@ function StudioPage() {
                     </Button>
                   </>
                 )}
-                {randomControls('costume', '服装')}
+                {!recipe.noCostume && randomControls('costume', '服装')}
+                <div className="flex basis-full items-center justify-between gap-2 border-t pt-2">
+                  <span className="text-xs text-muted-foreground">{t('无服装')}</span>
+                  <Switch
+                    checked={Boolean(recipe.noCostume)}
+                    aria-label={t('无服装')}
+                    onCheckedChange={(val) => { setNoCostume(val); setCustomPrompt(null) }}
+                  />
+                </div>
               </div>
 
               {/* 姿势槽 */}

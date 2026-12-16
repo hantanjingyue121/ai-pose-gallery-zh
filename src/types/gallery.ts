@@ -79,6 +79,8 @@ export interface ExtraReferenceImage {
 export interface RecipeState {
   portrait: PortraitItem | null
   costume: CostumeItem | null
+  /** 无服装模式：生成时不使用服装参考图（已选服装保留但被忽略） */
+  noCostume?: boolean
   pose: PoseItem | null
   workflowImages?: Record<string, ExtraReferenceImage>
   workflowImagesIdentity?: string

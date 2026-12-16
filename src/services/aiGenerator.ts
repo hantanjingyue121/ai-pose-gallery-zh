@@ -1,7 +1,7 @@
 import { generateWithPixAi, PIXAI_MODELS, type PixAiTaskHandle, type PreparedPixAiGeneration } from './pixai'
 import type { ApiConfig, ExtraReferenceImage, ImageProviderId, RecipeState } from '@/types/gallery'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
-import { applyWorkflowOverrides, getWorkflowImages, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
+import { applyWorkflowOverrides, getWorkflowImages, stripCostumeNode, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
 import qwen2509ThreeImageWorkflow from '@/workflows/qwen_image_edit_2509_3img.api.json'
 
@@ -165,7 +165,8 @@ const PHOTO_STYLES = new Set(['realistic', 'fashion', 'film'])
 export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = []): string {
   const styleInfo = STYLE_PRESETS[stylePreset] ?? STYLE_PRESETS.realistic
   const isPhoto = PHOTO_STYLES.has(stylePreset)
-  const faceless = !recipe.portrait && !workflowImages.some((image) => image.role === 'character_sheet') && Boolean(recipe.costume && recipe.pose)
+  const costume = recipe.noCostume ? null : recipe.costume
+  const faceless = !recipe.portrait && !workflowImages.some((image) => image.role === 'character_sheet') && Boolean(costume && recipe.pose)
   const clauses: string[] = []
   let idx = 1
   let costumeIdx = 0
@@ -181,7 +182,7 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
         ? recipe.portrait.标题
         : recipe.portrait.发长
     const skin = '人物的肤色必须与图一人物一致，所有裸露皮肤（包括服装镂空处露出的皮肤）必须与脸部肤色统一，统一后的肤色与质感按风格要求呈现。'
-    const outfit = recipe.costume ? '' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
+    const outfit = costume ? '' : recipe.noCostume ? '不保留图1人物原有服装与配饰，不复制姿势参考图的服装或白模外观。' : '保留图1人物原有可见服装与配饰，不复制姿势参考图的服装或白模外观。'
     clauses.push(
       recipe.portrait.source === 'upload'
         ? `• 人物：图${idx}中的人物，保持其脸型、五官、发型和发色一致。${skin}${outfit}`
@@ -189,14 +190,16 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
     )
     idx++
   }
-  if (recipe.costume) {
+  if (costume) {
     costumeIdx = idx
     clauses.push(
-      recipe.costume.source === 'upload'
+      costume.source === 'upload'
         ? `• 服装：让人物穿上图${idx}中展示的整套服装和配饰，每件单品的颜色、款式、面料与配饰都以图${idx}为准。`
-        : `• 服装：让人物穿上图${idx}中展示的整套服装和配饰（参考名称：${recipe.costume.服装名称}），每件单品的颜色、款式、面料与配饰都以图${idx}为准，名称仅作辅助说明。`
+        : `• 服装：让人物穿上图${idx}中展示的整套服装和配饰（参考名称：${costume.服装名称}），每件单品的颜色、款式、面料与配饰都以图${idx}为准，名称仅作辅助说明。`
     )
     idx++
+  } else if (recipe.noCostume) {
+    clauses.push('• 服装：无服装参考图，人物穿着（或不穿）完全按提示词描述自由呈现，不参考任何服装图片。')
   }
   if (recipe.pose) {
     const wear = costumeIdx ? `，穿着图${costumeIdx}的服装` : ''
@@ -282,7 +285,7 @@ export async function stitchRecipeCanvas(recipe: RecipeState): Promise<string> {
       src: recipe.portrait.原图 || recipe.portrait.缩略图,
     })
   }
-  if (recipe.costume) {
+  if (recipe.costume && !recipe.noCostume) {
     list.push({
       tag: `图${idx++} · 服装`,
       sub: `${recipe.costume.分类} · ${recipe.costume.服装名称}`,
@@ -1388,9 +1391,24 @@ async function generateWithComfyUi(params: {
 }): Promise<{ imageUrl: string; modelUsed: string; providerUsed: ImageProviderId }> {
   const { recipe, prompt, config, baseUrl, apiKey } = params
   const report = params.onProgress ?? (() => {})
-  const cp = config.comfyuiParams
+  // 无服装模式：内置三图预设自动切对应两图预设；自定义工作流剔除服装节点后提交（原配置不改）
+  let cp = config.comfyuiParams
+  let workflowJson = cp.workflowJson
+  let presetSwitched = false
+  if (recipe.noCostume) {
+    const twoImagePreset = cp.workflowPreset === 'qwen2509_3img' ? 'qwen2509_2img' : cp.workflowPreset === 'qwen21_3img' ? 'qwen21_2img' : null
+    if (twoImagePreset) {
+      const tpl = COMFYUI_WORKFLOW_TEMPLATES[twoImagePreset]
+      workflowJson = JSON.stringify(tpl.workflow, null, 2)
+      cp = { ...cp, workflowPreset: twoImagePreset, ...tpl.defaults }
+      presetSwitched = true
+    } else if (cp.costumeNodeId && cp.costumeNodeId !== 'none') {
+      workflowJson = stripCostumeNode(cp.workflowJson, cp.costumeNodeId)
+      cp = { ...cp, costumeNodeId: 'none' }
+    }
+  }
   const timeoutSec = Math.max(60, cp.timeoutSec || 600)
-  const parsedInfo = parseComfyWorkflowNodes(cp.workflowJson)
+  const parsedInfo = parseComfyWorkflowNodes(workflowJson)
   if (!parsedInfo.valid) {
     throw new Error(`[ComfyUI] ${parsedInfo.error || '工作流 JSON 无效'}`)
   }
@@ -1398,10 +1416,13 @@ async function generateWithComfyUi(params: {
   // 0. 预检：服务在线 + 节点/模型与本机匹配
   report({ stage: 'check', message: '正在检查 ComfyUI 服务与模型…' })
   await testComfyConnection(baseUrl, apiKey)
-  const schemas = await fetchComfyObjectInfo(baseUrl, apiKey, cp.workflowJson)
-  const extraImageNodes = getWorkflowImages(cp.workflowJson, [cp.portraitNodeId, cp.costumeNodeId, cp.poseNodeId, cp.stitchedNodeId], schemas)
-  const extraImages = recipe.workflowImagesIdentity === workflowIdentity(cp.workflowJson) ? recipe.workflowImages || {} : {}
-  const selectedJson = applyWorkflowOverrides(cp.workflowJson, cp.parameterOverrides, schemas)
+  const schemas = await fetchComfyObjectInfo(baseUrl, apiKey, workflowJson)
+  const extraImageNodes = getWorkflowImages(workflowJson, [cp.portraitNodeId, cp.costumeNodeId, cp.poseNodeId, cp.stitchedNodeId], schemas)
+  const extraImages = recipe.workflowImagesIdentity === workflowIdentity(config.comfyuiParams.workflowJson) ? recipe.workflowImages || {} : {}
+  // 自定义工作流先应用参数覆盖再剔除服装节点，保留用户调过的参数
+  const selectedJson = recipe.noCostume && !presetSwitched && config.comfyuiParams.costumeNodeId !== 'none'
+    ? stripCostumeNode(applyWorkflowOverrides(config.comfyuiParams.workflowJson, cp.parameterOverrides, schemas), config.comfyuiParams.costumeNodeId)
+    : recipe.noCostume ? workflowJson : applyWorkflowOverrides(cp.workflowJson, cp.parameterOverrides, schemas)
   const check = await checkComfyWorkflow(baseUrl, apiKey, selectedJson, [
     cp.portraitNodeId,
     cp.costumeNodeId,
@@ -1424,7 +1445,7 @@ async function generateWithComfyUi(params: {
     },
     {
       nodeId: cp.costumeNodeId,
-      src: recipe.costume ? recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图 : null,
+      src: recipe.costume && !recipe.noCostume ? recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图 : null,
       prefix: 'studio_costume',
       label: '服装',
     },
@@ -1435,7 +1456,7 @@ async function generateWithComfyUi(params: {
       label: '姿势',
     },
   ]
-  const combinationError = validateReferenceCombinations(cp.workflowJson, [
+  const combinationError = validateReferenceCombinations(workflowJson, [
     ...slotUploads.filter((slot) => slot.src && slot.nodeId && slot.nodeId !== 'none').map((slot) => slot.nodeId),
     ...extraImageNodes.filter((node) => extraImages[node.nodeId]?.url).map((node) => node.nodeId),
   ])
@@ -1566,7 +1587,7 @@ export async function generateCharacterImage(params: {
 
   const rawSources = [
     recipe.portrait && (recipe.portrait.原图 || recipe.portrait.缩略图),
-    recipe.costume && (recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图),
+    !recipe.noCostume && recipe.costume && (recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图),
     recipe.pose && poseImagePath(recipe.pose),
     ...(recipe.extraImages || []).map((x) => x.url),
     ...(provider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(config.comfyuiParams.workflowJson)

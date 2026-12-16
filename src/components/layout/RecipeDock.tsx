@@ -16,7 +16,7 @@ export function RecipeDock() {
   const qc = useQueryClient()
   const extraCount = (recipe.extraImages || []).length
   const workflowImages = apiConfig.activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
-  const count = [recipe.portrait, recipe.costume, recipe.pose].filter(Boolean).length + extraCount + workflowImages.length
+  const count = [recipe.portrait, recipe.noCostume ? null : recipe.costume, recipe.pose].filter(Boolean).length + extraCount + workflowImages.length
 
   // 在合成台、设置页、指南页隐藏底部悬浮栏，避免与页面内组件重复
   if (pathname.startsWith('/studio') || pathname.startsWith('/settings') || pathname.startsWith('/guide')) {
@@ -79,7 +79,14 @@ export function RecipeDock() {
 
           {/* Slot 2: Costume */}
           <div className="relative flex min-w-0 flex-col items-start gap-1.5 rounded-xl bg-muted/80 p-1.5 @md/main:flex-row @md/main:items-center sm:gap-2 sm:p-2">
-            {recipe.costume ? (
+            {recipe.noCostume ? (
+              <div className="flex min-w-0 max-w-full flex-1 items-center gap-1.5 text-muted-foreground">
+                <div className="flex h-8 w-7 shrink-0 items-center justify-center rounded-md bg-background/80 sm:h-10 sm:w-8">
+                  <ShirtIcon className="size-3.5 opacity-40" />
+                </div>
+                <span className="truncate text-[11px] sm:text-xs">{t('无服装')}</span>
+              </div>
+            ) : recipe.costume ? (
               <>
                 <img
                   src={referenceImageUrl(recipe.costume.缩略图)}

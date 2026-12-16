@@ -45,6 +45,7 @@ export function pixAiBaseUrl(value: string) {
   return base
 }
 export function pixAiSources(recipe: RecipeState): [string, string, string] {
+  if (recipe.noCostume) throw new Error('[PixAI] PixAI 需要服装参考图，无服装模式请切换其他服务商')
   if (!recipe.portrait || !recipe.costume || !recipe.pose) throw new Error('[PixAI] 请补齐人像、服装、姿势三张参考图')
   if (recipe.extraImages?.length) throw new Error('[PixAI] 最多支持三图，请先移除附加参考图')
   return [recipe.portrait.原图 || recipe.portrait.缩略图,

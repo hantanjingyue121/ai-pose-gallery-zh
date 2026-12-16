@@ -40,7 +40,7 @@ test('hairless preset: subtractive anatomy + hairless wording, negative bans pub
   assert.match(prompt, /completely hairless pubic area, shaved smooth skin/)
   assert.match(prompt, /full body shot, head to toe, feet visible/)
   assert.match(prompt, /伦勃朗光影/)
-  assert.match(negativePrompt, /exaggerated labia/)
+  assert.match(negativePrompt, /covered genitalia/)
   assert.match(negativePrompt, /pubic hair, dense pubic hair/)
   assert.match(negativePrompt, /text, watermark/)
 })

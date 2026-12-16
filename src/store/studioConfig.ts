@@ -2,7 +2,7 @@ import type { ApiConfig, ImageProviderId } from '@/types/gallery'
 import { PROVIDER_META, DEFAULT_COMFY_PRESET, COMFYUI_WORKFLOW_TEMPLATES } from '@/services/aiGenerator'
 import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixai'
 
-const COMFY_CONFIG_VERSION = 3
+const COMFY_CONFIG_VERSION = 4
 
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
   provider === 'qwen' || provider === 'doubao' || provider === 'pixai'
@@ -91,9 +91,14 @@ function migrateComfy(
   provider: ApiConfig['providers']['comfyui'],
   params: ApiConfig['comfyuiParams']
 ): { provider: ApiConfig['providers']['comfyui']; params: ApiConfig['comfyuiParams'] } {
-  if ((params.configVersion ?? 1) >= COMFY_CONFIG_VERSION) return { provider, params }
+  const storedVersion = params.configVersion ?? 1
+  if (storedVersion >= COMFY_CONFIG_VERSION) return { provider, params }
   const nextParams = { ...params, configVersion: COMFY_CONFIG_VERSION }
-  if (params.workflowPreset === 'qwen21_3img' || params.workflowPreset === 'qwen21_2img') {
+  // v4：旧默认超时 600s 存进了本地设置，盖过了新默认 1800s，长任务（1024/4K）必超时；
+  // 只升级正好等于旧默认值的，用户自己设的其他值不动
+  if (nextParams.timeoutSec === 600) nextParams.timeoutSec = 1800
+  // 预设切换是 v1 → v2 的迁移，v3 用户的自定义工作流不能被它覆盖
+  if (storedVersion < 2 && (params.workflowPreset === 'qwen21_3img' || params.workflowPreset === 'qwen21_2img')) {
     Object.assign(nextParams, {
       workflowPreset: DEFAULT_COMFY_PRESET,
       workflowJson: JSON.stringify(COMFYUI_WORKFLOW_TEMPLATES[DEFAULT_COMFY_PRESET].workflow, null, 2),

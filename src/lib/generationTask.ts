@@ -9,6 +9,7 @@ export interface ActiveTask {
   provider?: ImageProviderId
   baseUrl?: string
   prompt: string
+  negativePrompt?: string
   summary: string
   unknown?: boolean
   snapshot?: GenerationSnapshot

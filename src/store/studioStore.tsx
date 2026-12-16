@@ -54,6 +54,7 @@ const RECIPE_KEY = 'pose_atlas_recipe_v3'
 const HISTORY_KEY = 'pose_atlas_history_v3'
 const TASK_KEY = 'pose_atlas_active_task_v1'
 const SAFE_MODE_KEY = 'pose_atlas_safe_mode_v1'
+const NEGATIVE_PROMPT_KEY = 'pose_atlas_negative_prompt_v1'
 
 interface StudioContextValue {
   comfyConnection: ComfyConnectionState
@@ -77,6 +78,8 @@ interface StudioContextValue {
   // 全局持久化的合成台状态（切换页面不丢失、不断开请求）
   customPrompt: string | null
   setCustomPrompt: (val: string | null) => void
+  negativePrompt: string
+  setNegativePrompt: (val: string) => void
   previewUrl: string
   setPreviewUrl: (url: string) => void
   isGenerating: boolean
@@ -169,6 +172,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   // 提升到根部 Provider 的生成状态，路由切换不会卸载或中断
   const [customPrompt, setCustomPrompt] = useState<string | null>(null)
+  const [negativePrompt, setNegativePrompt] = useState<string>(() => {
+    try { return localStorage.getItem(NEGATIVE_PROMPT_KEY) ?? '' } catch { return '' }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(NEGATIVE_PROMPT_KEY, negativePrompt) } catch {}
+  }, [negativePrompt])
   const [previewUrl, setPreviewUrl] = useState<string>(() => {
     try {
       const raw = localStorage.getItem(HISTORY_KEY)
@@ -510,7 +519,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     const id = taskHistoryId(record.task)
     await persistHistory((current) => {
       signal.throwIfAborted()
-      return [{ id, createdAt: Date.now(), imageUrl, provider: result.providerUsed, model: result.modelUsed, prompt: record.prompt, recipeSummary: record.summary, snapshot: record.snapshot }, ...current.filter((x) => x.id !== id)].slice(0, 30)
+      return [{ id, createdAt: Date.now(), imageUrl, provider: result.providerUsed, model: result.modelUsed, prompt: record.prompt, negativePrompt: record.negativePrompt, recipeSummary: record.summary, snapshot: record.snapshot }, ...current.filter((x) => x.id !== id)].slice(0, 30)
     })
     signal.throwIfAborted()
     await saveActive(null)
@@ -578,7 +587,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     const configSnapshot = apiConfig
     const recipeSnapshot = apiConfig.activeProvider === 'pixai' ? { ...recipe, workflowImages: {}, workflowImagesIdentity: undefined } : recipe
     const finalPrompt = overridePrompt ?? customPrompt ?? buildRecipePrompt(recipeSnapshot, configSnapshot.stylePreset, configSnapshot.activeProvider === 'comfyui' && recipeSnapshot.workflowImagesIdentity === workflowIdentity(configSnapshot.comfyuiParams.workflowJson) ? Object.values(recipeSnapshot.workflowImages || {}) : [])
-    let record: ActiveTask = { provider: configSnapshot.activeProvider, baseUrl: configSnapshot.providers[configSnapshot.activeProvider].baseUrl, prompt: finalPrompt, summary: [recipeSnapshot.portrait?.发型名称, recipeSnapshot.noCostume ? '无服装' : recipeSnapshot.costume?.服装名称, recipeSnapshot.pose?.姿势名称].filter(Boolean).join(' + ') || '自定义合成' }
+    let record: ActiveTask = { provider: configSnapshot.activeProvider, baseUrl: configSnapshot.providers[configSnapshot.activeProvider].baseUrl, prompt: finalPrompt, negativePrompt, summary: [recipeSnapshot.portrait?.发型名称, recipeSnapshot.noCostume ? '无服装' : recipeSnapshot.costume?.服装名称, recipeSnapshot.pose?.姿势名称].filter(Boolean).join(' + ') || '自定义合成' }
     isGeneratingRef.current = true
     setIsGenerating(true)
     setGeneratingModel(PROVIDER_META[configSnapshot.activeProvider].models.find((model) => model.value === configSnapshot.providers[configSnapshot.activeProvider].model)?.label || PROVIDER_META[configSnapshot.activeProvider].shortName)
@@ -587,10 +596,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController()
     trackingRef.current = controller
     try {
-      record.snapshot = await snapshotGeneration(recipeSnapshot, configSnapshot, finalPrompt)
+      record.snapshot = await snapshotGeneration(recipeSnapshot, configSnapshot, finalPrompt, negativePrompt)
       controller.signal.throwIfAborted()
       if (['comfyui', 'pixai'].includes(configSnapshot.activeProvider)) await idbWrite(TASK_KEY, null)
-      const result = await generateCharacterImage({ recipe: recipeSnapshot, prompt: finalPrompt, config: configSnapshot, onProgress: setGenerationProgress, signal: controller.signal,
+      const result = await generateCharacterImage({ recipe: recipeSnapshot, prompt: finalPrompt, negativePrompt, config: configSnapshot, onProgress: setGenerationProgress, signal: controller.signal,
         onSubmitting: async (prepared) => {
           controller.signal.throwIfAborted()
           if (record.snapshot && prepared) {
@@ -637,6 +646,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         toggleRecipePoseDepth,
         customPrompt,
         setCustomPrompt,
+        negativePrompt,
+        setNegativePrompt,
         previewUrl,
         setPreviewUrl,
         isGenerating,

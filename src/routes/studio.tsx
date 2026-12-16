@@ -91,6 +91,8 @@ function StudioPage() {
     history,
     customPrompt,
     setCustomPrompt,
+    negativePrompt,
+    setNegativePrompt,
     previewUrl,
     isGenerating,
     generatingModel,
@@ -1495,6 +1497,19 @@ function StudioPage() {
               className="bg-background font-mono text-xs leading-relaxed"
             />
 
+            <Field
+              label={t('负向提示词（可选）')}
+              hint={t('写不想出现的内容。ComfyUI / Qwen / PixAI 生效，其他服务商忽略；上方「重置」只恢复正向模板，不清空负向。')}
+            >
+              <Textarea
+                value={negativePrompt}
+                onChange={(e) => setNegativePrompt(e.target.value)}
+                rows={2}
+                placeholder={t('例如：低分辨率，多余手指，畸形结构，文字水印')}
+                className="bg-background font-mono text-xs leading-relaxed"
+              />
+            </Field>
+
             <Button
               onClick={handleGenerate}
               disabled={!hydrated || !!activeTask || isGenerating || uploadingSlot !== null}
@@ -1651,6 +1666,7 @@ function StudioPage() {
                     type="button"
                     onClick={() => {
                       setCustomPrompt(h.prompt)
+                      setNegativePrompt(h.negativePrompt ?? h.snapshot?.negativePrompt ?? '')
                       toast.success(t('已恢复该图提示词'))
                     }}
                     className="flex h-7 items-center justify-center rounded-lg bg-muted text-[11px] font-medium whitespace-nowrap text-foreground transition hover:bg-muted/70"

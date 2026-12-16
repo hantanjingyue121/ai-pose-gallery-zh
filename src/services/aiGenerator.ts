@@ -1378,9 +1378,49 @@ async function trackComfyTask(params: {
   }
 }
 
+/**
+ * 把负向提示词写入 ComfyUI 工作流。依次尝试：
+ * 1) 正向提示词节点同节点的 negative_prompt / negative 字符串字段（如 Qwen-Image 2.1 节点 9）；
+ * 2) 其他节点的 negative_prompt 字段；
+ * 3) 标题含 negative/反向/负面 的独立提示词节点（如 2509 预设节点 13 的 prompt 字段）。
+ * 负向为空时不改动工作流（保留工作流原有负向）；找不到可写位置时抛明确错误。
+ */
+export function applyComfyNegativePrompt(workflow: ComfyWorkflow, promptNodeId: string, negativePrompt: string): void {
+  const value = negativePrompt.trim()
+  if (!value) return
+  const promptInputs = promptNodeId && promptNodeId !== 'none' ? workflow[promptNodeId]?.inputs : undefined
+  if (promptInputs) {
+    for (const field of ['negative_prompt', 'negative']) {
+      if (typeof promptInputs[field] === 'string') {
+        promptInputs[field] = value
+        return
+      }
+    }
+  }
+  for (const node of Object.values<any>(workflow)) {
+    if (node?.inputs && typeof node.inputs.negative_prompt === 'string') {
+      node.inputs.negative_prompt = value
+      return
+    }
+  }
+  for (const [id, node] of Object.entries<any>(workflow)) {
+    if (id === promptNodeId || !node?.inputs) continue
+    const title = String(node._meta?.title || node.class_type || '')
+    if (!/negative|反向|负面/i.test(title)) continue
+    for (const field of ['prompt', 'text', 'string', 'negative_prompt', 'negative']) {
+      if (typeof node.inputs[field] === 'string') {
+        node.inputs[field] = value
+        return
+      }
+    }
+  }
+  throw new Error('[ComfyUI] 当前工作流没有可写入的负向提示词节点/字段：请清空负向提示词，或换用带 negative_prompt 的工作流（如 Qwen-Image 2.1 / 2509 预设）')
+}
+
 async function generateWithComfyUi(params: {
   recipe: RecipeState
   prompt: string
+  negativePrompt?: string
   config: ApiConfig
   baseUrl: string
   apiKey: string
@@ -1512,6 +1552,9 @@ async function generateWithComfyUi(params: {
     }
   }
 
+  // 2.5 注入负向提示词（同节点 negative_prompt 或独立负向节点；写不进去明确报错）
+  applyComfyNegativePrompt(workflow, cp.promptNodeId, params.negativePrompt ?? '')
+
   // 3. 随机化种子
   if (cp.randomizeSeed) {
     const nextSeed = Math.floor(Math.random() * 90000000000000) + 1000000
@@ -1568,6 +1611,8 @@ async function generateWithComfyUi(params: {
 export async function generateCharacterImage(params: {
   recipe: RecipeState
   prompt: string
+  /** 合成台全局负向提示词：ComfyUI/Qwen/PixAI 生效（优先于服务商参数里的负向），其他服务商忽略 */
+  negativePrompt?: string
   config: ApiConfig
   onProgress?: (p: GenerationProgress) => void
   onSubmitting?: (prepared?: PreparedComfyGeneration | PreparedPixAiGeneration) => Promise<void>
@@ -1583,7 +1628,10 @@ export async function generateCharacterImage(params: {
     throw new Error(`请先配置 ${PROVIDER_META[provider].name} 的 API Key`)
   }
 
-  if (provider === 'pixai') return generateWithPixAi(params)
+  if (provider === 'pixai') {
+    const negativePrompt = params.negativePrompt?.trim() || config.pixaiParams.negativePrompt
+    return generateWithPixAi({ ...params, config: { ...config, pixaiParams: { ...config.pixaiParams, negativePrompt } } })
+  }
 
   const rawSources = [
     recipe.portrait && (recipe.portrait.原图 || recipe.portrait.缩略图),
@@ -1606,7 +1654,7 @@ export async function generateCharacterImage(params: {
   const baseUrl = (pCfg.baseUrl.trim() || PROVIDER_META[provider].defaultBaseUrl).replace(/\/+$/, '')
 
   if (provider === 'comfyui') {
-    return generateWithComfyUi({ recipe, prompt, config, baseUrl, apiKey, onProgress, onSubmitting: params.onSubmitting, onSubmitted: params.onSubmitted, signal: params.signal })
+    return generateWithComfyUi({ recipe, prompt, negativePrompt: params.negativePrompt, config, baseUrl, apiKey, onProgress, onSubmitting: params.onSubmitting, onSubmitted: params.onSubmitted, signal: params.signal })
   }
 
   // 判断当前请求是否需要转换为本地 Base64：
@@ -1849,7 +1897,7 @@ export async function generateCharacterImage(params: {
             n: qw.n || 1,
             prompt_extend: qw.promptExtend,
             watermark: qw.watermark,
-            ...(qw.negativePrompt.trim() ? { negative_prompt: qw.negativePrompt.trim() } : {}),
+            ...((params.negativePrompt?.trim() || qw.negativePrompt.trim()) ? { negative_prompt: params.negativePrompt?.trim() || qw.negativePrompt.trim() } : {}),
           },
         }),
       },

@@ -181,6 +181,7 @@ export interface GenerationHistoryItem {
   provider: ImageProviderId
   model: string
   prompt: string
+  negativePrompt?: string
   imageUrl: string
   recipeSummary: string
   snapshot?: GenerationSnapshot
@@ -190,6 +191,7 @@ export interface GenerationHistoryItem {
 export interface GenerationSnapshot {
   recipe: RecipeState
   prompt: string
+  negativePrompt?: string
   settings: Omit<ApiConfig, 'providers'>
   models: Record<ImageProviderId, Pick<ProviderEndpointConfig, 'model' | 'customModel'>>
   submittedPixAiPayload?: Record<string, unknown>

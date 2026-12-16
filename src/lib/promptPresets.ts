@@ -15,7 +15,7 @@ export interface PromptPreset {
 }
 
 const NEGATIVE_BASE =
-  'exaggerated labia, protruding labia, swollen genitalia, deformed genitalia, penis, futanari, clothes, underwear, panties, bra, blurry nipples, missing nipples, censored, mosaic'
+  'swollen genitalia, deformed genitalia, penis, futanari, clothes, underwear, panties, bra, blurry nipples, missing nipples, censored, mosaic, covered genitalia, hidden genitalia'
 const NEGATIVE_TAIL =
   'extra limbs, deformed hands, extra fingers, plastic skin, smooth skin, airbrushed skin, doll-like, text, watermark'
 
@@ -41,9 +41,9 @@ const CINEMATIC_STYLE =
   '• 风格：电影级写实摄影，落地窗前，傍晚夕阳侧光，伦勃朗光影，85mm 人像镜头，浅景深，胶片颗粒；真实皮肤毛孔与自然质感，不要磨皮、不要塑料感。人物比例协调，手部与五官自然，光影统一。'
 const FULL_BODY = '• 构图：远景全身照，头到脚完整入镜，脚下留白（full body shot, head to toe, feet visible）。'
 const NO_TEXT = '画面中没有任何文字、标志或水印。'
-const NUDE_CLAUSE = '• 服装：完全不穿任何衣物，人物全裸出镜，无内衣、无遮挡、无首饰。'
+const NUDE_CLAUSE = '• 服装：完全不穿任何衣物，人物全裸出镜，身体每一处都毫无遮挡地暴露在镜头前，无内衣、无遮挡、无首饰、无任何遮掩物（completely nude, fully exposed body, nothing covering）。'
 const ANATOMY_SUBTRACTIVE =
-  '胸部自然挺拔、形态真实，乳头与乳晕清晰自然可见、色泽真实（clearly visible natural nipples and areolae, realistic color and texture）；下半身线条清晰自然可见、平整收敛，大阴唇自然闭合不突出，小巧整洁（clearly visible, small neat labia, mostly closed, minimal protrusion, smooth natural contour, anatomically correct）'
+  '胸部丰满挺拔，乳头挺立、乳晕清晰分明、色泽真实（erect nipples, clearly defined areolae, realistic color and texture）；下半身完全暴露，阴唇清晰分明、小阴唇自然可见，细节真实细腻（fully exposed genitalia, clearly defined labia, visible labia minora, detailed realistic anatomy, anatomically correct）'
 
 export const PROMPT_PRESETS: PromptPreset[] = [
   {

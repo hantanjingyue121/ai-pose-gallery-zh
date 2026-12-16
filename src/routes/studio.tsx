@@ -59,6 +59,7 @@ import {
   STYLE_PRESETS,
 } from '@/services/aiGenerator'
 import { poseImagePath, poseThumbPath, referenceImageUrl, uploadedReferences } from '@/lib/recipeImages'
+import { applyPromptPreset, PROMPT_PRESETS, type PromptPreset } from '@/lib/promptPresets'
 import { useStudio } from '@/store/studioStore'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import type { RandomScope, ReferenceSlot } from '@/lib/randomRecipe'
@@ -159,6 +160,14 @@ function StudioPage() {
     () => parseComfyWorkflowNodes(apiConfig.comfyuiParams.workflowJson),
     [apiConfig.comfyuiParams.workflowJson]
   )
+
+  const handleApplyPromptPreset = (preset: PromptPreset) => {
+    const applied = applyPromptPreset(preset, recipe)
+    setCustomPrompt(applied.prompt)
+    setNegativePrompt(applied.negativePrompt)
+    if (applied.noCostume && !recipe.noCostume) setNoCostume(true)
+    toast.success(t('已套用预设：{label}（正向+负向已填充，无服装模式已开启）', { label: t(preset.label) }))
+  }
 
   const handleSelectComfyPreset = (preset: ComfyUiParams['workflowPreset']) => {
     setComfyCheck(null)
@@ -1490,6 +1499,26 @@ function StudioPage() {
               </div>
             }
           >
+            <Field
+              label={t('提示词预设')}
+              hint={t('一键填充正向+负向提示词，并自动开启无服装模式；套用后仍可手动修改。')}
+            >
+              <div className="flex flex-wrap gap-1.5">
+                {PROMPT_PRESETS.map((preset) => (
+                  <Button
+                    key={preset.id}
+                    variant="outline"
+                    size="sm"
+                    title={t(preset.description)}
+                    onClick={() => handleApplyPromptPreset(preset)}
+                  >
+                    <SparklesIcon className="size-3.5" />
+                    {t(preset.label)}
+                  </Button>
+                ))}
+              </div>
+            </Field>
+
             <Textarea
               value={prompt}
               onChange={(e) => setCustomPrompt(e.target.value)}

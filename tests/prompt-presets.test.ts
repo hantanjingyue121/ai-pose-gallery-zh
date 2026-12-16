@@ -36,7 +36,7 @@ test('hairless preset: subtractive anatomy + hairless wording, negative bans pub
   const { prompt, negativePrompt } = applyPromptPreset(byId('cinematic-nude-hairless'), fullRecipe)
   assert.match(prompt, /成年女性/)
   assert.match(prompt, /完全不穿任何衣物/)
-  assert.match(prompt, /fully exposed genitalia, clearly defined labia/)
+  assert.match(prompt, /fully exposed genitalia, clearly defined natural labia/)
   assert.match(prompt, /completely hairless pubic area, shaved smooth skin/)
   assert.match(prompt, /full body shot, head to toe, feet visible/)
   assert.match(prompt, /伦勃朗光影/)

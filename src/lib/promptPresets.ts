@@ -43,7 +43,7 @@ const FULL_BODY = '• 构图：远景全身照，头到脚完整入镜，脚下
 const NO_TEXT = '画面中没有任何文字、标志或水印。'
 const NUDE_CLAUSE = '• 服装：完全不穿任何衣物，人物全裸出镜，身体每一处都毫无遮挡地暴露在镜头前，无内衣、无遮挡、无首饰、无任何遮掩物（completely nude, fully exposed body, nothing covering）。'
 const ANATOMY_SUBTRACTIVE =
-  '胸部丰满挺拔，乳头挺立、乳晕清晰分明、色泽真实（erect nipples, clearly defined areolae, realistic color and texture）；下半身完全暴露，阴唇清晰分明、小阴唇自然可见，细节真实细腻（fully exposed genitalia, clearly defined labia, visible labia minora, detailed realistic anatomy, anatomically correct）'
+  '胸部丰满挺拔，乳头挺立、乳晕清晰分明、色泽真实（erect nipples, clearly defined areolae, realistic color and texture）；下半身完全暴露，阴唇线条清晰自然、形态真实（fully exposed genitalia, clearly defined natural labia, detailed realistic anatomy, anatomically correct）'
 
 export const PROMPT_PRESETS: PromptPreset[] = [
   {

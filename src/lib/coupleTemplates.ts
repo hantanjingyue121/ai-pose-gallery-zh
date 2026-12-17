@@ -57,7 +57,7 @@ export const MALE_VIEWS: Record<MaleView, { label: string; clause: string }> = {
   pov: {
     label: '第一人称视角',
     clause:
-      '第一人称视角：镜头即男方的眼睛，只看见他自己的下半身与眼前的女主，代入感极强（first-person POV from the man\'s perspective, his lower body in frame）。',
+      '第一人称视角：镜头就是男方的眼睛，沿他的视线看向眼前的女主；画面里只露出他自己的下半身、双手或手臂（按姿势实际位置入画），他的面部与上半身绝不入镜，不要出现第三个人或旁观者机位（first-person POV, seen through the man\'s eyes, his lower body and hands in frame, his face not visible）。',
   },
 }
 
@@ -88,11 +88,12 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '两人面对面站立、额头相抵，女主一条腿屈起、膝盖抵住男方大腿、小腿向后勾住脚尖绷直，另一条腿站立支撑，两胯保持参考图中的距离与交叠关系；男方双手环抱她的腰背，勃起的阴茎自下方插入她的阴道，结合处位于抬起的大腿根部被大腿遮挡（standing face to face, foreheads touching, her bent knee pressed against his thigh, hips keeping the reference distance, penetration occluded by her raised thigh）。两人额头相抵、嘴唇几乎相触。',
     '女主与男方额头相抵、嘴唇微张、眼神迷离，胸部随呼吸起伏，肌肤泛起薄汗光泽；男方与她平视相抵，颈侧青筋与汗珠清晰。',
     '竖版全身中景，斜侧机位同时收进两人面部与结合部位，85mm 镜头浅景深。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P002', 'intimate',
     '男方仰卧、双腿向两侧张开，女主俯卧在他双腿之间，头埋向他的小腹与胯前、脸颊贴近他的身体，背部与臀部朝外隆起，双腿并拢伸直沿他的腿间延伸；两人手臂都垂在身侧、无环抱动作，全裸肌肤大面积相贴（man lying on his back with legs spread, woman lying prone between his legs, her head buried against his lower abdomen, her legs straight and together, arms at their sides, full skin-to-skin contact）。',
     '女主把脸埋在他小腹与胯前、姿态松弛安睡，面部不强行露出；男方仰卧放松，神情平静，肌肤在柔光下细腻发亮。',
-    '斜上方俯拍全身，横版构图，柔和漫射光，营造事后依偎的静谧感。'),
+    '斜上方俯拍全身，横版构图，柔和漫射光，营造事后依偎的静谧感。',
+    { allowPov: true }),
   T('P003', 'penetration',
     '女主仰卧、腰臀被高高托起，双腿笔直向上伸展、基本平行并拢，男方站立在她抬起双腿的一侧、一手握住她的脚踝，身体与她的臀部保持参考图中的距离，勃起的阴茎插入她的阴道，结合处位于抬高的臀部下方被臀腿遮挡（her hips lifted high, legs raised straight up and parallel, man standing beside her raised legs holding her ankle, penetration beneath her lifted hips, joining point occluded by her buttocks and thighs）。',
     '女主仰卧长发散落在床单上，嘴唇张开喘息，腹部随抽送起伏；男方站立握踝，腹肌绷紧、汗水顺着胸膛滑落。',
@@ -102,12 +103,12 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '女主仰卧，双腿屈起搭在男方肩膀上、脚掌朝天，男方跪在她双腿之间俯身压上，双手握住她的双腕压在她身侧；勃起的阴茎深深插入她的阴道，结合处位于两人小腹之间（legs resting on his shoulders, kneeling man leaning over her holding her wrists, deep penetration, joining point between their abdomens）。',
     '女主眉头微蹙又舒展，胸部随撞击晃动，双腕被他握住；男方低头注视她，背部肌肉线条分明、汗光闪烁。',
     '斜侧中景，机位略高于床面，同时看清表情与结合处，50mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P005', 'intimate',
     '女主半坐起身、一条腿伸展一条腿屈起，男方跪伏在她双腿之间，脸庞贴近她的小腹与大腿根部，双手扶住她的大腿与臀部托起她的腰身；他的嘴唇在她下腹与大腿内侧游走，女主双臂垂在身侧（man kneeling between her thighs, face close to her lower abdomen, hands supporting her thighs and hips, lips grazing her inner thigh, her arms at her sides）。',
     '女主头直立、嘴唇微张，胸部高高挺起，肌肤因兴奋泛红；男方埋头贴近她，肩背肌肉紧绷，面部可见与否以角度专属段为准、不强行露出表情。',
     '斜侧中景，焦点在男方脸庞与女主下腹的贴近处，浅景深虚化背景。',
-    { allowPov: false }),
+    { allowPov: true }),
   T('P006', 'penetration',
     '女主倒置：头肩抵在床面上、臀部高高撅起，双腿分开搭过男方肩头成夸张的 V 字，男方跪立在她身后双手牢牢扣住她的腰臀，勃起的阴茎自上方垂直深深插入她的阴道，结合处位于撅起的臀部正中（inverted pile-driver position, her hips raised high, legs in a wide V over his shoulders, deep vertical penetration, joining point at the center of her raised buttocks）。',
     '女主倒置垂首、长发垂落；男方神情专注，臀部与大腿肌肉发力，汗珠滴落。',
@@ -157,8 +158,7 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
   T('P017', 'penetration',
     '女主在左侧后仰半躺，一条腿横跨过男方大腿、另一条腿弯曲下垂，男方在右侧坐姿扶持；勃起的阴茎深深插入她的阴道，两人胯部在她横跨的大腿后相贴结合，结合处位于她大腿遮挡之后（woman reclining on the left, one leg draped across his lap, seated man on the right, penetration concealed behind her draped thigh）。',
     '女主后仰、胸部朝向镜头，双臂自然垂放支撑，男方在旁低头注视她，两人上身亲近但不相贴，肌肤汗湿发亮，表情沉醉。',
-    '正面中景，收进相拥的上身与缠腰的双腿，50mm 镜头。',
-    { allowPov: true }),
+    '正面中景，收进相拥的上身与缠腰的双腿，50mm 镜头。'),
   T('P018', 'penetration',
     '男方仰躺，女主面对他跨坐在他的腰上，双手向下撑在他身上支撑上身，臀部随起伏上下套弄；勃起的阴茎深深插入她的阴道，结合处位于她臀部与他胯部相贴处（cowgirl facing him, straddling his waist, arms straight down supporting her torso, deep penetration at their joined hips）。',
     '女主正面俯视男方、长发垂落肩侧，胸腹曲线随起伏晃动，肌肤汗湿发亮；男方仰躺喘息，双臂垂放在身侧。',
@@ -172,22 +172,22 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '女主侧卧半躺、上半身以手肘支撑，一条腿高高抬起靠在男方胸肩一侧，另一条腿伸展；男方跪坐在她胯部旁，勃起的阴茎自侧面深深插入她的阴道，结合处位于她分开的双腿根部（side-lying, one leg raised against his chest and shoulder, kneeling man beside her hips, deep side penetration, joining point at the root of her spread thighs）。',
     '女主仰头望向男方、嘴唇微张，胸部侧垂曲线柔美；男方俯身凝视她，扶腿的手臂肌肉分明，汗光闪烁。',
     '侧面中景，突出抬起的长腿线条与结合处，50mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P021', 'penetration',
     '男方仰躺双腿伸直，女主面对面跨坐在他的腰上，双腿向前伸展、与他的腿交叠，勃起的阴茎深深插入她的阴道，结合处位于两人小腹之间，她随着腰肢扭动上下套弄（cowgirl with legs extended forward overlapping his, deep penetration between their abdomens, hips grinding）。',
     '女主上身直起、长发垂落，胸部随腰肢动作晃动；男方仰躺在她身下喘息，腹肌绷紧，两人肌肤汗湿发亮。',
     '斜侧中景，收进伸展的双腿与骑乘的上身，35mm 镜头。',
-    { allowLower: true, allowPov: true }),
+    { allowLower: true }),
   T('P022', 'penetration',
     '女主仰卧、双膝屈起分开，双手被男方分别按在身体两侧的床面上；男方跪在她双腿之间俯身压上，勃起的阴茎深深插入她的阴道，结合处位于两人小腹之间（lying on her back, knees bent and spread, wrists pinned to the bed at her sides, deep penetration between their abdomens）。',
     '男方俯身压上、按住她手腕的手臂肌肉紧绷，汗珠滴落；女方被压在身下、双腿屈起挣动，脸与胸部不入画。',
     '斜侧中景，同时收进被按住的双腕、表情与结合处，50mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P023', 'penetration',
     '男方平躺，女主坐在他的骨盆上，腰臀前后摆动套弄，一手撑在身侧床面；勃起的阴茎深深插入她的阴道，结合处位于她臀部下方（sitting on his pelvis, one hand braced beside her, hips rocking, deep penetration beneath her buttocks）。',
     '女主低头喘息、长发垂落肩背，胸部随摆动起伏，肌肤布满细汗光泽；男方仰躺在她身下，双手摊在身侧，仰望着她。',
     '正面略低机位，突出骑乘的身体曲线与结合部位，50mm 镜头浅景深。',
-    { allowLower: true, allowPov: true }),
+    { allowLower: true }),
   T('P024', 'penetration',
     '两人侧身交缠坐卧，女主一条腿高高抬起伸向空中、另一条腿屈起，男方在她身后双臂撑地，胯部紧抵她的臀部；勃起的阴茎自侧后方插入她的阴道，结合处位于她抬起的腿根部（side-entwined, her one leg raised high, man behind her with arms braced on the floor, side-rear penetration at her raised thigh）。',
     '两人同向望向镜头，女方一条长腿高高抬起，胸部曲线柔美，汗水让两人肌肤发亮。',
@@ -201,7 +201,7 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '女主仰卧、双腿屈起，男方跪坐在她双腿之间，双手握住她的双腿向前挺送，勃起的阴茎深深插入她的阴道，结合处位于她屈起的腿根下方（lying on her back, legs bent and held by the kneeling man, deep penetration beneath her raised thighs）。',
     '女主双手抱在头后、仰头喘息，长发散落，胸部随撞击晃动；男方跪在她双腿之间俯视她，手臂与腹肌绷紧，汗水滑落。',
     '侧面中景，突出悬空的腰臀与结合处，50mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P030', 'intimate',
     '两人站立，女主背对男方靠在他怀里，双臂高高举起伸展，男方双手环住她的小腹与腰肢，胯部紧贴她的臀部轻轻研磨；女主的背部与臀部曲线完全贴合男方身体，胸部高高挺起（standing back to chest, her arms raised and stretched, his hands around her waist, his groin pressed and grinding against her buttocks）。',
     '女主闭眼、嘴唇微张，享受被环抱的触感；男方贴在她身后环抱，神情沉醉，肌肤汗湿相贴。',
@@ -210,7 +210,7 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '男方仰躺或半躺、双腿屈起分开或伸展，女主坐在他的胯上，上身挺直微后仰，一臂下垂向后支撑身体，双腿屈起（横搭、垂落或伸展以角度专属段为准）；勃起的阴茎深深插入她的阴道，结合处位于两人胯部之间（cowgirl sitting on his hips, one arm lowered behind her for support, deep penetration at their joined hips）。',
     '女主喘息、长发垂落，胸部随腰肢摆动起伏，腹部线条紧绷；男方仰躺在她身下，汗光闪烁。',
     '正面略低机位，突出后仰的身体弧线与结合处，50mm 镜头。',
-    { allowLower: true, allowPov: true }),
+    { allowLower: true }),
   T('P032', 'penetration',
     '男方仰躺，女主跨坐在他的腰胯上，上身前倾或挺直以角度专属段为准，双臂垂在身侧或撑在他躯干两侧，臀部随着腰肢摆动套弄；勃起的阴茎深深插入她的阴道，结合处位于两人胯部之间（cowgirl astride his hips, arms lowered or braced beside his torso, hips rocking, deep penetration at their joined hips）。',
     '女主长发垂落扫过他的肌肤，呼吸急促；男方双手扶住她的大腿两侧，仰头喘息，两人肌肤相贴。',
@@ -233,7 +233,8 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
   T('P040', 'embrace',
     '女主仰卧，男方跪跨在她身体上方悬停俯身，双手撑在床面支撑身体，两人身体之间留着一线空隙、尚未贴上（man kneeling astride her hovering above, hands braced on the bed, bodies not yet touching）。',
     '女主仰卧、双臂摊放在床面，嘴唇微张轻喘，肌肤泛红；男方俯身悬停在她上方，肩背肌肉线条分明。',
-    '斜侧中景，焦点在男方脸庞与女主胸部的贴合处，浅景深。'),
+    '斜侧中景，焦点在男方脸庞与女主胸部的贴合处，浅景深。',
+    { allowPov: true }),
   T('P041', 'penetration',
     '女主四肢着地、双臂伸直支撑上身，背部平直，臀部向后撅起，双膝分开；男方跪立在她身后，双臂垂在身侧，勃起的阴茎自后方整根没入她的阴道，结合处位于撅起的臀部正下方（on all fours with arms straight, flat back, buttocks raised, kneeling man behind her, full rear penetration beneath her raised buttocks）。',
     '女主低头喘息、长发垂落，胸部随撞击晃动；男方低头看着她，腹肌绷紧，汗珠滴落。',
@@ -248,7 +249,7 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '女主仰卧、双膝屈起压向胸腹两侧，双腿打开，男方跪在她双腿之间，双手握住她的脚踝俯身向前挺送；勃起的阴茎深深插入她的阴道，结合处位于打开的双腿之间（knees bent toward her chest, legs spread, man holding her ankles, deep penetration between her open thighs）。',
     '女主喘息、双臂摊放在床面，胸部随撞击晃动，表情失神；男方俯视她，握踝的手臂青筋凸起，汗水顺着胸膛滑落。',
     '正面略高机位，收进打开的双腿与结合处，35mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P044', 'penetration',
     '女主背对男方坐在他的大腿上，双腿搭在他大腿两侧或向前伸展（以角度专属段为准），背部倚靠他的胸膛；男方双手托住她的胸部与腰侧，勃起的阴茎自下方插入她的阴道，结合处位于她双腿之间（sitting on his lap back to chest, his hands cupping her breasts and waist, penetration from below between her thighs）。',
     '女主闭眼轻喘、头侧偏靠向男方，乳头在掌心下挺立；男方贴在她身后，神情沉醉，肌肤汗湿相贴。',
@@ -262,12 +263,12 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '男方平躺，女主面对面坐在他的胯上，双腿并拢向前伸展搭在他身体上方，上身挺直、一手扶住他的大腿；勃起的阴茎深深插入她的阴道，结合处位于两人胯部之间，她随着腰肢摆动套弄（cowgirl with legs together extended over his body, sitting upright, one hand on his thigh, deep penetration at their joined hips, hips rocking）。',
     '女主闭眼、嘴唇微张，胸部随摆动起伏，腹部线条紧绷；男方平躺在她身下仰视她，汗水浸湿肌肤。',
     '斜侧中景，收进伸展的双腿与骑乘的上身，35mm 镜头。',
-    { allowLower: true, allowPov: true }),
+    { allowLower: true }),
   T('P047', 'penetration',
     '女主侧卧半躺，一条腿屈膝、小腿斜搭向男方，另一条腿伸展或屈起（以角度专属段为准），男方跪在她双腿之间，双手扶住她的骨盆与大腿；勃起的阴茎自侧面深深插入她的阴道，结合处位于她分开的双腿根部（side-lying, one knee bent with calf draped toward him, kneeling man holding her pelvis and thigh, deep side penetration, joining point at the root of her spread thighs）。',
     '女主头偏向男方、眼神迷离，乳头挺立；男方俯身凝视她，汗珠顺着下颌滴落。',
     '侧面中景，突出抬起的长腿与结合处，50mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P048', 'penetration',
     '女主俯卧在床上、上半身撑起，一条腿伸直竖起或屈膝抬起（以角度专属段为准），另一条腿伸展；男方在她身后扶住她的腿，勃起的阴茎自后方插入她的阴道，结合处位于她臀部下方（prone lying with upper body propped up, one leg raised and held by the man behind her, rear penetration beneath her buttock）。',
     '女主撑起上身、嘴唇微张，背部线条舒展；男方低头看着她，扶腿的手臂肌肉分明，汗光闪烁。',
@@ -277,11 +278,12 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '两人面对面站立紧贴相拥，女主双臂环住男方脖颈，一条腿抬起钩缠在他腰侧、脚尖绷直；男方双手环抱她的腰背，勃起的阴茎自下方深深插入她的阴道，结合处位于她抬起的大腿根部（standing embrace, her leg hooked around his waist, arms around his neck, deep penetration from below, joining point at her raised thigh）。',
     '两人贴近相对、留着一线距离，女主眼神迷离轻喘，汗水让肌肤发亮。',
     '竖版全身中景，斜侧机位收进相拥的上身与结合处，85mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P050', 'intimate',
     '两人面对面站立相拥、嘴唇欲吻未吻留着一线空隙，女主一条腿向后俏皮地踢起、脚尖绷直，双手轻抚男方胸膛；男方双手环住她的腰将她拉近，女主的胸部与小腹贴近男方身体（standing embrace, lips almost touching, her one leg kicked back playfully, hands on his chest, bodies pressed close）。',
     '两人闭眼欲吻未吻，女主嘴角带笑，氛围甜蜜热烈，肌肤在暖光下柔润发亮。',
-    '竖版全身机位，收进踢起的腿与相拥的身体，50mm 镜头。'),
+    '竖版全身机位，收进踢起的腿与相拥的身体，50mm 镜头。',
+    { allowPov: true }),
   T('P051', 'intimate',
     '女主站在左前方、男方在她身后右侧贴近，女主双手轻抚男方的脸颊，男方低头贴近她低语，女主另一手抚在自己小腹上；肌肤大面积相贴（standing close, her hands on his cheeks, him leaning in to whisper, her hand on her own lower abdomen）。',
     '女主眼波流转、神情挑逗，双手捧着男方的脸；男方贴近她低语，氛围暧昧浓烈。',
@@ -297,7 +299,8 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
   T('P054', 'embrace',
     '男方将女主横抱在怀里，一手托住她的背、一手托住她的腿弯；女主身体后仰、头向后垂落，长发如瀑布垂下，一条手臂无力垂落，胸部高高挺起，肌肤与男方的胸膛手臂大面积相贴（bridal carry, her body arched back in his arms, head thrown back, hair cascading down, breasts thrust out）。',
     '女主闭眼神情满足又慵懒，嘴角含笑；男方抱举的手臂肌肉分明，氛围浪漫浓烈。',
-    '竖版全身机位，收进横抱的两人与垂落的长发，50mm 镜头。'),
+    '竖版全身机位，收进横抱的两人与垂落的长发，50mm 镜头。',
+    { allowPov: true }),
   T('P055', 'penetration',
     '女主侧坐在男方大腿上，一条腿高高抬起伸直指向空中，另一条腿屈起，双臂环住男方的脖颈；男方一手撑地、一手环住她的腰，勃起的阴茎自下方插入她的阴道，结合处位于她高抬的腿根部（side-sitting on his lap, one leg raised high and straight, arms around his neck, penetration from below at her raised thigh）。',
     '两人头并排朝向镜头，女主眼神迷离轻喘；高抬的长腿线条紧绷优美，肌肤汗湿发亮。',
@@ -306,7 +309,8 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
   T('P056', 'intimate',
     '女主仰卧双腿分开，男方侧身俯压在她身旁，一手只抚摸她的小腹，一臂伸到她肩颈后，脸庞贴近她；两人双腿平行分开、不交叠，肌肤大面积相贴（lying on her back, man leaning over her from the side, hand caressing her abdomen only, arm behind her shoulders, legs apart and parallel）。',
     '女主偏头闭眼、嘴唇微张，享受抚摸，肌肤因兴奋泛红；男方神情专注，嘴唇几乎触到她的耳垂，氛围浓烈。',
-    '斜上方俯拍中景，收进交叠的身体与抚摸的手，35mm 镜头。'),
+    '斜上方俯拍中景，收进交叠的身体与抚摸的手，35mm 镜头。',
+    { allowPov: true }),
   T('P057', 'embrace',
     '两人并排躺卧，女主侧身依偎在男方身旁，头枕在他的肩窝，一条腿搭过他的大腿、膝盖屈起，手指轻抚他的胸膛；男方仰躺一臂环住她的肩背。两人全裸肌肤大面积相贴，女主柔软的胸部压在男方胸膛侧面，小腹与大腿内侧紧贴他的身体，呼吸平稳交缠（lying side by side cuddling after intimacy, her head on his shoulder, one leg draped over his thigh, fingers tracing his chest, full skin-to-skin contact）。',
     '女主闭眼安睡般满足，嘴角带笑，肌肤带着事后的薄汗光泽；男方一手搭在她腿上、神情放松温存。',
@@ -320,12 +324,12 @@ export const COUPLE_TEMPLATES: CoupleTemplate[] = [
     '女主仰卧、双腿大幅打开屈起，男方跪在她双腿之间，双手握住她的小腿将双腿向两侧撑开，俯身向前挺送；勃起的阴茎深深插入她的阴道，结合处位于完全打开的双腿之间（lying on her back, legs spread wide, man holding her calves apart, deep penetration between her open thighs）。',
     '女主仰头喘息、双臂向两侧展开，胸部随撞击晃动，表情失神满足；男方俯视她，握腿的手臂青筋凸起，汗水滑落。',
     '正面略高机位，收进打开的双腿与结合处，35mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P060', 'penetration',
     '女主仰卧、双膝屈起抬高并大幅打开，男方跪在她双腿之间，俯身挺送；勃起的阴茎深深插入她的阴道，结合处位于抬起打开的双腿之间（knees bent, raised and spread wide, kneeling man thrusting, deep penetration between her raised thighs）。',
     '女主仰头喘息，男方低头凝视她，手臂肌肉紧绷，汗光闪烁。',
     '斜侧中景，收进抱膝的姿态与结合处，50mm 镜头。',
-    { allowLower: true }),
+    { allowLower: true, allowPov: true }),
   T('P061', 'penetration',
     '女主站立弯腰、双手撑在膝盖上，背部弓起、臀部向后翘起，双腿微分；男方站在她身后，双手扶住她的腰臀向前挺送，勃起的阴茎自后方深深插入她的阴道，结合处位于两人胯部之间（standing bent over, hands on knees, arched back, man behind her holding her hips, deep rear penetration, joining point between their hips）。',
     '女主低头喘息，胸部垂坠晃动，长发垂落肩侧；男方低头看着她，臀肌绷紧发力，肌肤汗湿发亮。',
@@ -389,7 +393,24 @@ export function coupleResidueAction(
 const NEGATIVE_COMMON =
   'penis on woman, futanari, deformed genitalia, swollen genitalia, extra limbs, deformed hands, extra fingers, fused bodies, merged limbs, clothes, underwear, panties, bra, censored, mosaic, blurry nipples, missing nipples, plastic skin, doll-like, text, watermark'
 
+const NEGATIVE_POV =
+  'third-person view, third person perspective, man\'s face visible, full body of man, bystander view'
+
 function negativeFor(
+  tier: CoupleTier,
+  contact?: CoupleContactVisibility,
+  code?: string,
+  poseId?: string,
+  pov = false,
+): string {
+  // POV 下结合部位可见性以男方视线为准重新判断（见 anatomyClause），
+  // 负向不得沿用第三方机位的逼露词强行露出被身体挡住的结合处。
+  const base = negativeForThirdPerson(tier, contact, code, poseId)
+  if (!pov) return base
+  return `${base.replace(', hidden penetration, covered genitalia', '').replace(', covered genitalia', '')}, ${NEGATIVE_POV}`
+}
+
+function negativeForThirdPerson(
   tier: CoupleTier,
   contact?: CoupleContactVisibility,
   code?: string,
@@ -425,7 +446,18 @@ function anatomyClause(
   contact?: CoupleContactVisibility,
   code?: string,
   poseId?: string,
+  pov = false,
 ): string {
+  // POV 统一口径：结合/接触部位可见性以男方眼睛的视线为准，不沿用角度段的
+  // 第三方机位 contact 判断。视线能到达处写清细节，被女主躯干/大腿挡住处如实
+  // 遮挡，不为露出而扭曲姿势；按角度截断入画的例外（P056_side/P058_high）在
+  // POV 下不成立，落回档位通用版。
+  if (pov && tier === 'penetration') {
+    return '• 身体细节：女主身材纤细、窄腰长腿，胸部丰满挺拔，乳头挺立、乳晕清晰分明、色泽真实（slim slender body, narrow waist, long legs, large natural breasts, erect nipples, clearly defined areolae）；结合部位以男方俯视的视线为准：视线能到达处，阴唇线条清晰自然、被撑开紧裹茎身、解剖结构正确（labia stretched around the shaft where his line of sight reaches, detailed realistic anatomy）；被女主躯干或大腿挡住处如实遮挡、以紧贴的胯部与身体张力暗示结合，不要为了露出结合处而扭曲姿势或挪开机位；两人肌肤布满细汗光泽，表情沉醉喘息，身体曲线与肌肉线条真实自然。'
+  }
+  if (pov && (poseId === 'pair60_P056_side' || poseId === 'pair60_P058_high')) {
+    poseId = undefined
+  }
   // 审计例外：几何上勃起不可能贴近/下半身不在画内的姿势，不套通用 intimate/embrace 细节。
   if (code === 'P034') {
     return '• 身体细节：女主身材纤细、窄腰长腿，胸部丰满挺拔，乳头挺立、乳晕清晰分明、色泽真实（slim slender body, narrow waist, long legs, large natural breasts, erect nipples, clearly defined areolae）；女主下半身完全暴露、阴唇贴近男方（贴近部位以角度专属段为准，多数角度为脸部、侧面为胸腹上方）；男方勃起位于远离她胯部的位置，不贴近她的身体，不要在她胯边凭空生成勃起；两人肌肤布满细汗光泽，表情沉醉，身体曲线真实自然。'
@@ -471,6 +503,8 @@ export function buildCoupleTemplate(
   noCostume: true
   template: CoupleTemplate
   viewTemplate: CoupleViewTemplate | null
+  /** 实际生效的男方出镜方式（几何不允许时已回退 full） */
+  maleView: MaleView
 } | null {
   const template = getCoupleTemplate(recipe.pose)
   if (!template || !recipe.pose) return null
@@ -483,29 +517,39 @@ export function buildCoupleTemplate(
       : options.maleView === 'pov' && !allowPov
         ? 'full'
         : options.maleView
+  const pov = maleView === 'pov'
   const prompt = [
     '请根据提供的参考图，生成一张完整的真实人物照片：',
     `${portraitClause(recipe)}男方为一位成年男性。${MALE_VIEWS[maleView].clause}`,
-    '• 服装：两人完全不穿任何衣物，全裸出镜，身体每一处都毫无遮挡地暴露在镜头前，无内衣、无遮挡、无首饰、无任何遮掩物（completely nude couple, fully exposed bodies, nothing covering）。',
-    `• 姿势动作解析：严格按照姿势参考图中人体模型的动作和镜头角度摆姿势（${recipe.pose.姿势名称}，${recipe.pose.角度}），参考图只是动作示意，最终画面是真人。${template.action}`,
+    pov
+      ? '• 服装：两人完全不穿任何衣物，女主身体毫无遮挡地暴露在男方视线前，男方入画的下半身与双手同样全裸，无内衣、无遮挡、无首饰、无任何遮掩物（completely nude couple, nothing covering）。'
+      : '• 服装：两人完全不穿任何衣物，全裸出镜，身体每一处都毫无遮挡地暴露在镜头前，无内衣、无遮挡、无首饰、无任何遮掩物（completely nude couple, fully exposed bodies, nothing covering）。',
+    pov
+      ? `• 姿势动作解析：严格按照姿势参考图中人体模型的动作摆姿势（${recipe.pose.姿势名称}），参考图只作动作示意、最终画面是真人；参考图的镜头角度不沿用，机位改为男方眼睛的第一人称视角（见构图段）。${template.action}`
+      : `• 姿势动作解析：严格按照姿势参考图中人体模型的动作和镜头角度摆姿势（${recipe.pose.姿势名称}，${recipe.pose.角度}），参考图只是动作示意，最终画面是真人。${template.action}`,
     ...(viewTemplate
       ? [
-          `• 角度专属（${template.code} · ${recipe.pose.角度}）：${viewTemplate.view}本段对该角度可见与遮挡的判断优先于上一段的泛称描写，如有冲突以本段为准。`,
+          pov
+            ? `• 角度专属（${template.code} · ${recipe.pose.角度}）【POV 覆盖】：本段只保留两人身体位置、肢体与接触关系；段中第三方机位方位（正面/侧面/斜侧/俯视/仰视等）、男方脸部与全身可见、人物在画面左右位置与前后遮挡、以及结合部位在该机位下的可见判断，在第一人称下全部不适用，不要按本段机位构图。镜头位置以男方眼睛为准、结合部位可见性以他的视线为准（见身体细节段）。${viewTemplate.view}`
+            : `• 角度专属（${template.code} · ${recipe.pose.角度}）：${viewTemplate.view}本段对该角度可见与遮挡的判断优先于上一段的泛称描写，如有冲突以本段为准。`,
         ]
       : []),
-    `${anatomyClause(template.tier, viewTemplate?.contact, template.code, recipe.pose.id)}${template.mood}`,
+    `${anatomyClause(template.tier, viewTemplate?.contact, template.code, recipe.pose.id, pov)}${template.mood}${pov ? '（第一人称下男方的面部与表情描写不入画，只保留女主的表情与两人肌肤状态。）' : ''}`,
     COUPLE_SCENES[options.scene].clause,
-    viewTemplate
-      ? `• 构图镜头：严格保持参考图的${recipe.pose.角度}机位、人物占比与前后遮挡关系，不擅自换角度；人物比例协调，手部与五官自然，光影统一。`
-      : `• 构图镜头：${template.camera}人物比例协调，手部与五官自然，光影统一。`,
+    pov
+      ? '• 构图镜头：第一人称 POV 构图，镜头位于男方眼睛位置、沿他的视线看向女主，女主位于画面中央至上方并占画面主体、与他的距离透视真实；男方只在画面下方或边缘露出自己的下半身、双手或手臂，面部与上半身绝不入镜。保持参考图的身体位置与肢体关系，但不保持参考图机位、人物左右位置与前后遮挡关系；人物比例协调，手部与五官自然，光影统一（first-person POV composition, woman centered in his field of view, his lower body and hands at the frame edge）。'
+      : viewTemplate
+        ? `• 构图镜头：严格保持参考图的${recipe.pose.角度}机位、人物占比与前后遮挡关系，不擅自换角度；人物比例协调，手部与五官自然，光影统一。`
+        : `• 构图镜头：${template.camera}人物比例协调，手部与五官自然，光影统一。`,
     '• 风格：电影级写实摄影，伦勃朗光影，浅景深，胶片颗粒；真实皮肤毛孔与自然质感，不要磨皮、不要塑料感（photorealistic, cinematic lighting, ultra detailed skin texture）。',
     '画面中没有任何文字、标志或水印。',
   ].join('\n')
   return {
     prompt,
-    negativePrompt: negativeFor(template.tier, viewTemplate?.contact, template.code, recipe.pose.id),
+    negativePrompt: negativeFor(template.tier, viewTemplate?.contact, template.code, recipe.pose.id, pov),
     noCostume: true,
     template,
     viewTemplate,
+    maleView,
   }
 }

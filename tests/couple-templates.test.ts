@@ -91,24 +91,87 @@ test('scene switching changes the scene clause', () => {
 })
 
 test('male view switching respects per-angle geometry flags and falls back to full', () => {
-  // 全量审计后 allowPov 全部收紧：P023 仰视实为背向坐、镜头不在男方眼睛位置
-  assert.equal(Object.values(COUPLE_VIEW_TEMPLATES).filter((v) => v.allowPov).length, 0)
-  const cowgirlLow = couplePoses.find((p) => p.id === 'pair60_P023_low')
-  assert.ok(cowgirlLow)
-  const pov = buildCoupleTemplate(recipeWithPose(cowgirlLow), { scene: 'bedroom', maleView: 'pov' })
-  assert.ok(pov)
-  assert.match(pov.prompt, /完整出镜/)
-  assert.doesNotMatch(pov.prompt, /第一人称视角：镜头即男方的眼睛/)
   const lowerPose = couplePoses.find((p) => p.id === 'pair60_P023_diag')
   assert.ok(lowerPose)
   const lower = buildCoupleTemplate(recipeWithPose(lowerPose), { scene: 'bedroom', maleView: 'lower' })
   assert.ok(lower)
   assert.match(lower.prompt, /只露腰部以下/)
+  assert.equal(lower.maleView, 'lower')
+  // 几何不允许 POV 的姿势（拥抱同眠 P057）回退完整出镜
   const embrace = recipeWithPose(poseByCode('P057'))
   const fallback = buildCoupleTemplate(embrace, { scene: 'bedroom', maleView: 'pov' })
   assert.ok(fallback)
+  assert.equal(fallback.maleView, 'full')
   assert.match(fallback.prompt, /完整出镜/)
   assert.doesNotMatch(fallback.prompt, /第一人称视角/)
+})
+
+const POV_ALLOWED_CODES = [
+  'P001', 'P002', 'P004', 'P005', 'P011', 'P015', 'P018', 'P020', 'P022', 'P026',
+  'P032', 'P034', 'P037', 'P040', 'P042', 'P043', 'P047', 'P049', 'P050', 'P054',
+  'P056', 'P058', 'P059', 'P060', 'P062',
+]
+
+test('POV relaxed to pose geometry: 25 poses x 5 angles = 125 entries allowed', () => {
+  // 放行原则：男方面对女主、女主在其视野前方（正常位/面对面骑乘/面对面坐位/
+  // 面对面立位/男仰卧女在上方或前方等），不要求参考图机位本身是 POV。
+  assert.deepEqual(
+    COUPLE_TEMPLATES.filter((t) => t.allowPov).map((t) => t.code).sort(),
+    [...POV_ALLOWED_CODES].sort(),
+  )
+  const viewPov = Object.entries(COUPLE_VIEW_TEMPLATES).filter(([, v]) => v.allowPov)
+  assert.equal(viewPov.length, 125)
+  for (const pose of couplePoses) {
+    assert.equal(
+      COUPLE_VIEW_TEMPLATES[pose.id]?.allowPov,
+      POV_ALLOWED_CODES.includes(pose.姿势编号),
+      `${pose.id} pov flag follows pose geometry`,
+    )
+  }
+  // 后入 / 背向坐骑 / 侧坐并排 / 男在女主身后：不放行（抽查）
+  for (const code of ['P013', 'P007', 'P041', 'P061', 'P009', 'P044', 'P063', 'P021', 'P023', 'P031', 'P046', 'P008', 'P016', 'P055', 'P030', 'P053', 'P051', 'P052', 'P057']) {
+    const applied = buildCoupleTemplate(recipeWithPose(poseByCode(code)), { scene: 'bedroom', maleView: 'pov' })
+    assert.ok(applied, code)
+    assert.equal(applied.maleView, 'full', `${code} pov falls back`)
+    assert.doesNotMatch(applied.prompt, /第一人称视角/, code)
+  }
+})
+
+test('POV build overrides third-person camera wording and negative', () => {
+  // 骑乘位 P018 斜侧：参考图是第三方机位，POV 必须覆盖机位描写
+  const pose = couplePoses.find((p) => p.id === 'pair60_P018_diag')
+  assert.ok(pose)
+  const applied = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'pov' })
+  assert.ok(applied)
+  assert.equal(applied.maleView, 'pov')
+  assert.match(applied.prompt, /第一人称视角：镜头就是男方的眼睛/)
+  assert.match(applied.prompt, /seen through the man's eyes/)
+  assert.match(applied.prompt, /his face not visible/)
+  assert.match(applied.prompt, /参考图的镜头角度不沿用/)
+  assert.match(applied.prompt, /【POV 覆盖】/)
+  assert.match(applied.prompt, /第三方机位方位.*全部不适用/)
+  assert.match(applied.prompt, /构图镜头：第一人称 POV 构图，镜头位于男方眼睛位置/)
+  assert.match(applied.prompt, /结合部位以男方俯视的视线为准/)
+  assert.doesNotMatch(applied.prompt, /严格保持参考图的斜侧机位/)
+  assert.match(applied.negativePrompt, /third-person view/)
+  assert.match(applied.negativePrompt, /man's face visible/)
+  assert.match(applied.negativePrompt, /full body of man/)
+  assert.doesNotMatch(applied.negativePrompt, /hidden penetration|covered genitalia/)
+  // 同一姿势非 POV 构建不受影响：仍是第三方机位口径
+  const full = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' })
+  assert.ok(full)
+  assert.equal(full.maleView, 'full')
+  assert.match(full.prompt, /严格保持参考图的斜侧机位/)
+  assert.doesNotMatch(full.prompt, /POV 覆盖|第一人称/)
+  assert.doesNotMatch(full.negativePrompt, /third-person view/)
+  // 全部放行条目 POV 构建都带覆盖声明与负向词
+  for (const p of couplePoses.filter((x) => POV_ALLOWED_CODES.includes(x.姿势编号))) {
+    const a = buildCoupleTemplate(recipeWithPose(p), { scene: 'bedroom', maleView: 'pov' })
+    assert.ok(a, p.id)
+    assert.equal(a.maleView, 'pov', p.id)
+    assert.match(a.prompt, /【POV 覆盖】/, p.id)
+    assert.match(a.negativePrompt, /third-person view/, p.id)
+  }
 })
 
 test('non-couple or uploaded poses have no couple template', () => {
@@ -297,6 +360,8 @@ test('audit exceptions: single-person angle disabled, occluded anatomy/negative 
   assert.ok(p008side)
   assert.equal(getCoupleTemplate(p008side), null)
   assert.equal(buildCoupleTemplate(recipeWithPose(p008side), { scene: 'bedroom', maleView: 'full' }), null)
+  assert.equal(buildCoupleTemplate(recipeWithPose(p008side), { scene: 'bedroom', maleView: 'pov' }), null)
+  assert.equal(COUPLE_VIEW_TEMPLATES['pair60_P008_side']?.allowPov, false)
   for (const id of ['pair60_P025_front', 'pair60_P005_side', 'pair60_P056_side', 'pair60_P058_high']) {
     const pose = couplePoses.find((p) => p.id === id)
     assert.ok(pose, id)

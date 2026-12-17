@@ -597,6 +597,7 @@ const dict: Record<string, string> = {
   "请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板。": "Select a couple pose first, then apply the couple template.",
   "当前姿势几何不支持此出镜方式": "This pose geometry does not support that framing",
   "套用双人极致模板": "Apply couple template",
+  "该角度参考图只有女方一人，双人模板不适用，请换其他角度或姿势。": "This angle shows only the woman, so the couple template does not apply. Choose another angle or pose.",
   "尚未选择姿势，双人模板不适用，请选「双人缠绵」姿势。": "No pose selected. The couple template does not apply; select a couple pose.",
   "当前是上传图，双人模板不适用，请选「双人缠绵」姿势。": "This is an uploaded image. The couple template does not apply; select a couple pose.",
   "当前是普通姿势，双人模板不适用，请选「双人缠绵」姿势。": "This is a regular pose. The couple template does not apply; select a couple pose.",

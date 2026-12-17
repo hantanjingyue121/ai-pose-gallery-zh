@@ -36,11 +36,11 @@ test('55 couple templates match the 双人缠绵 set in pose-zh.json exactly', (
   assert.deepEqual(COUPLE_TEMPLATES.map((t) => t.code).sort(), coupleCodes)
 })
 
-test('tier distribution: 36 penetration / 15 intimate / 4 embrace', () => {
+test('tier distribution: 36 penetration / 14 intimate / 5 embrace', () => {
   const count = (tier: string) => COUPLE_TEMPLATES.filter((t) => t.tier === tier).length
   assert.equal(count('penetration'), 36)
-  assert.equal(count('intimate'), 15)
-  assert.equal(count('embrace'), 4)
+  assert.equal(count('intimate'), 14)
+  assert.equal(count('embrace'), 5)
 })
 
 test('every template builds non-empty prompt and negative with required anchors', () => {
@@ -91,19 +91,19 @@ test('scene switching changes the scene clause', () => {
 })
 
 test('male view switching respects per-angle geometry flags and falls back to full', () => {
+  // 全量审计后 allowPov 全部收紧：P023 仰视实为背向坐、镜头不在男方眼睛位置
+  assert.equal(Object.values(COUPLE_VIEW_TEMPLATES).filter((v) => v.allowPov).length, 0)
   const cowgirlLow = couplePoses.find((p) => p.id === 'pair60_P023_low')
   assert.ok(cowgirlLow)
   const pov = buildCoupleTemplate(recipeWithPose(cowgirlLow), { scene: 'bedroom', maleView: 'pov' })
-  const lower = buildCoupleTemplate(recipeWithPose(poseByCode('P023')), { scene: 'bedroom', maleView: 'lower' })
-  assert.ok(pov && lower)
-  assert.match(pov.prompt, /第一人称视角/)
+  assert.ok(pov)
+  assert.match(pov.prompt, /完整出镜/)
+  assert.doesNotMatch(pov.prompt, /第一人称视角：镜头即男方的眼睛/)
+  const lowerPose = couplePoses.find((p) => p.id === 'pair60_P023_diag')
+  assert.ok(lowerPose)
+  const lower = buildCoupleTemplate(recipeWithPose(lowerPose), { scene: 'bedroom', maleView: 'lower' })
+  assert.ok(lower)
   assert.match(lower.prompt, /只露腰部以下/)
-  // 同一姿势斜侧机位不在男方眼睛位置，第一人称收紧回退完整出镜
-  const diagPov = buildCoupleTemplate(recipeWithPose(poseByCode('P023')), { scene: 'bedroom', maleView: 'pov' })
-  assert.ok(diagPov)
-  assert.match(diagPov.prompt, /完整出镜/)
-  assert.doesNotMatch(diagPov.prompt, /第一人称视角：镜头即男方的眼睛/)
-
   const embrace = recipeWithPose(poseByCode('P057'))
   const fallback = buildCoupleTemplate(embrace, { scene: 'bedroom', maleView: 'pov' })
   assert.ok(fallback)
@@ -277,9 +277,9 @@ test('P060 斜侧: base segment no longer contradicts the occluded angle judgeme
   const applied = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' })
   assert.ok(applied)
   assert.doesNotMatch(applied.prompt, /清晰可见|deep penetration visible/)
-  assert.match(applied.prompt, /结合处位于抱起的双腿之间/)
+  assert.match(applied.prompt, /结合处位于抬起打开的双腿之间/)
   assert.match(applied.prompt, /结合处被屈起的大腿与男方手臂部分遮挡/)
-  assert.match(applied.prompt, /不要画出清晰的结合细节/)
+  assert.match(applied.prompt, /不要画出清晰结合细节/)
 })
 
 test('P060 俯视 (contact=visible): explicit joining detail still comes from the angle layer', () => {
@@ -288,6 +288,34 @@ test('P060 俯视 (contact=visible): explicit joining detail still comes from th
   const applied = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' })
   assert.ok(applied)
   assert.equal(applied.viewTemplate?.contact, 'visible')
-  assert.match(applied.prompt, /结合处清晰可见，阴茎没入抱起双腿之间的阴道、阴唇紧裹茎身/)
+  assert.match(applied.prompt, /结合处清晰可见，阴茎没入抬起打开双腿之间的阴道、阴唇紧裹茎身/)
   assert.match(applied.prompt, /fully exposed genitalia/)
+})
+
+test('audit exceptions: single-person angle disabled, occluded anatomy/negative not forced', () => {
+  const p008side = couplePoses.find((p) => p.id === 'pair60_P008_side')
+  assert.ok(p008side)
+  assert.equal(getCoupleTemplate(p008side), null)
+  assert.equal(buildCoupleTemplate(recipeWithPose(p008side), { scene: 'bedroom', maleView: 'full' }), null)
+  for (const id of ['pair60_P025_front', 'pair60_P005_side', 'pair60_P056_side', 'pair60_P058_high']) {
+    const pose = couplePoses.find((p) => p.id === id)
+    assert.ok(pose, id)
+    const applied = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' })
+    assert.ok(applied, id)
+    assert.doesNotMatch(applied.negativePrompt, /covered genitalia/, id)
+  }
+  const p034 = buildCoupleTemplate(recipeWithPose(poseByCode('P034')), { scene: 'bedroom', maleView: 'full' })
+  assert.ok(p034)
+  assert.match(p034.prompt, /不要在她胯边凭空生成勃起/)
+  const p036 = buildCoupleTemplate(recipeWithPose(poseByCode('P036')), { scene: 'bedroom', maleView: 'full' })
+  assert.ok(p036)
+  assert.match(p036.prompt, /仅交缠的双腿处肌肤相贴/)
+  // contact 修正抽查：P044 正面实为背对、结合处完全遮挡，不得逼露
+  const p044 = couplePoses.find((p) => p.id === 'pair60_P044_front')
+  assert.ok(p044)
+  const applied44 = buildCoupleTemplate(recipeWithPose(p044), { scene: 'bedroom', maleView: 'full' })
+  assert.ok(applied44)
+  assert.equal(applied44.viewTemplate?.contact, 'hidden')
+  assert.doesNotMatch(applied44.negativePrompt, /hidden penetration|covered genitalia/)
+  assert.match(applied44.prompt, /背对镜头/)
 })

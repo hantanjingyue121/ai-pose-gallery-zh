@@ -1610,8 +1610,10 @@ function StudioPage() {
                       '当前专属模板：{code} · {angle}专属。选好场景与男方出镜方式后一键填充正向+负向，并自动开启无服装模式。',
                       { code: recipe.pose.姿势编号, angle: t(recipe.pose.角度) },
                     )
-                  : !recipe.pose
-                    ? t('尚未选择姿势，双人模板不适用，请选「双人缠绵」姿势。')
+                  : recipe.pose?.id === 'pair60_P008_side'
+                    ? t('该角度参考图只有女方一人，双人模板不适用，请换其他角度或姿势。')
+                    : !recipe.pose
+                      ? t('尚未选择姿势，双人模板不适用，请选「双人缠绵」姿势。')
                     : recipe.pose.source === 'upload'
                       ? t('当前是上传图，双人模板不适用，请选「双人缠绵」姿势。')
                       : t('当前是普通姿势，双人模板不适用，请选「双人缠绵」姿势。')

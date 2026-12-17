@@ -1,5 +1,12 @@
 import type { PoseItem, RecipeState } from '@/types/gallery'
 import { portraitClause } from '@/lib/promptPresets'
+import {
+  getCoupleViewTemplate,
+  type CoupleContactVisibility,
+  type CoupleViewTemplate,
+} from '@/lib/coupleViewTemplates'
+
+export { getCoupleViewTemplate, type CoupleViewTemplate }
 
 /**
  * 双人极致模板：按「双人缠绵」姿势编号索引的成人提示词模板。
@@ -344,7 +351,10 @@ export function getCoupleTemplate(pose: PoseItem | null): CoupleTemplate | null 
 const NEGATIVE_COMMON =
   'penis on woman, futanari, deformed genitalia, swollen genitalia, extra limbs, deformed hands, extra fingers, fused bodies, merged limbs, clothes, underwear, panties, bra, censored, mosaic, blurry nipples, missing nipples, plastic skin, doll-like, text, watermark'
 
-function negativeFor(tier: CoupleTier): string {
+function negativeFor(tier: CoupleTier, contact?: CoupleContactVisibility): string {
+  if (tier === 'penetration' && contact && contact !== 'visible') {
+    return `${NEGATIVE_COMMON}, disconnected bodies, floating limbs, distorted pose, twisted spine`
+  }
   if (tier === 'penetration') {
     return `${NEGATIVE_COMMON}, blurry penetration point, hidden penetration, covered genitalia, disconnected bodies, floating limbs`
   }
@@ -354,7 +364,10 @@ function negativeFor(tier: CoupleTier): string {
   return `${NEGATIVE_COMMON}, distant bodies, stiff pose, cold atmosphere`
 }
 
-function anatomyClause(tier: CoupleTier): string {
+function anatomyClause(tier: CoupleTier, contact?: CoupleContactVisibility): string {
+  if (tier === 'penetration' && contact && contact !== 'visible') {
+    return '• 身体细节：女主身材纤细、窄腰长腿，胸部丰满挺拔，乳头挺立、乳晕清晰分明、色泽真实（slim slender body, narrow waist, long legs, large natural breasts, erect nipples, clearly defined areolae）；此角度结合部位被身体遮挡、不强行展示，以紧贴的胯部、绷紧的肌肉与身体张力暗示结合，不要为了露出结合处而扭曲姿势（joining point occluded by the bodies at this angle, implied by pressed hips and muscle tension, do not distort the pose to expose it）；两人肌肤布满细汗光泽，表情沉醉喘息，身体曲线与肌肉线条真实自然。'
+  }
   if (tier === 'penetration') {
     return '• 身体细节：女主身材纤细、窄腰长腿，胸部丰满挺拔，乳头挺立、乳晕清晰分明、色泽真实（slim slender body, narrow waist, long legs, large natural breasts, erect nipples, clearly defined areolae）；下半身完全暴露，阴唇线条清晰自然、形态真实，被撑开紧裹茎身，结合处解剖结构正确（fully exposed genitalia, clearly defined natural labia stretched around the shaft, detailed realistic anatomy, anatomically correct）；两人肌肤布满细汗光泽，表情沉醉喘息，身体曲线与肌肉线条真实自然。'
   }
@@ -372,13 +385,22 @@ export interface CoupleTemplateOptions {
 export function buildCoupleTemplate(
   recipe: RecipeState,
   options: CoupleTemplateOptions,
-): { prompt: string; negativePrompt: string; noCostume: true; template: CoupleTemplate } | null {
+): {
+  prompt: string
+  negativePrompt: string
+  noCostume: true
+  template: CoupleTemplate
+  viewTemplate: CoupleViewTemplate | null
+} | null {
   const template = getCoupleTemplate(recipe.pose)
   if (!template || !recipe.pose) return null
+  const viewTemplate = getCoupleViewTemplate(recipe.pose)
+  const allowLower = viewTemplate ? viewTemplate.allowLower : template.allowLower
+  const allowPov = viewTemplate ? viewTemplate.allowPov : template.allowPov
   const maleView: MaleView =
-    options.maleView === 'lower' && !template.allowLower
+    options.maleView === 'lower' && !allowLower
       ? 'full'
-      : options.maleView === 'pov' && !template.allowPov
+      : options.maleView === 'pov' && !allowPov
         ? 'full'
         : options.maleView
   const prompt = [
@@ -386,11 +408,24 @@ export function buildCoupleTemplate(
     `${portraitClause(recipe)}男方为一位成年男性。${MALE_VIEWS[maleView].clause}`,
     '• 服装：两人完全不穿任何衣物，全裸出镜，身体每一处都毫无遮挡地暴露在镜头前，无内衣、无遮挡、无首饰、无任何遮掩物（completely nude couple, fully exposed bodies, nothing covering）。',
     `• 姿势动作解析：严格按照姿势参考图中人体模型的动作和镜头角度摆姿势（${recipe.pose.姿势名称}，${recipe.pose.角度}），参考图只是动作示意，最终画面是真人。${template.action}`,
-    `${anatomyClause(template.tier)}${template.mood}`,
+    ...(viewTemplate
+      ? [
+          `• 角度专属（${template.code} · ${recipe.pose.角度}）：${viewTemplate.view}本段对该角度可见与遮挡的判断优先于上一段的泛称描写，如有冲突以本段为准。`,
+        ]
+      : []),
+    `${anatomyClause(template.tier, viewTemplate?.contact)}${template.mood}`,
     COUPLE_SCENES[options.scene].clause,
-    `• 构图镜头：${template.camera}人物比例协调，手部与五官自然，光影统一。`,
+    viewTemplate
+      ? `• 构图镜头：严格保持参考图的${recipe.pose.角度}机位、人物占比与前后遮挡关系，不擅自换角度；人物比例协调，手部与五官自然，光影统一。`
+      : `• 构图镜头：${template.camera}人物比例协调，手部与五官自然，光影统一。`,
     '• 风格：电影级写实摄影，伦勃朗光影，浅景深，胶片颗粒；真实皮肤毛孔与自然质感，不要磨皮、不要塑料感（photorealistic, cinematic lighting, ultra detailed skin texture）。',
     '画面中没有任何文字、标志或水印。',
   ].join('\n')
-  return { prompt, negativePrompt: negativeFor(template.tier), noCostume: true, template }
+  return {
+    prompt,
+    negativePrompt: negativeFor(template.tier, viewTemplate?.contact),
+    noCostume: true,
+    template,
+    viewTemplate,
+  }
 }

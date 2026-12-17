@@ -64,6 +64,7 @@ import {
   buildCoupleTemplate,
   COUPLE_SCENES,
   getCoupleTemplate,
+  getCoupleViewTemplate,
   MALE_VIEWS,
   type CoupleScene,
   type MaleView,
@@ -160,6 +161,7 @@ function StudioPage() {
   const [coupleScene, setCoupleScene] = useState<CoupleScene>('bedroom')
   const [maleView, setMaleView] = useState<MaleView>('full')
   const coupleTemplate = getCoupleTemplate(recipe.pose)
+  const coupleViewTemplate = getCoupleViewTemplate(recipe.pose)
   const [extraUrlInput, setExtraUrlInput] = useState('')
   const [showUrlInput, setShowUrlInput] = useState(false)
   const [stitchModalUrl, setStitchModalUrl] = useState<string | null>(null)
@@ -1571,8 +1573,11 @@ function StudioPage() {
             <Field
               label={t('双人极致模板')}
               hint={
-                coupleTemplate
-                  ? t('已选双人姿势，选好场景与男方出镜方式后一键填充正向+负向，并自动开启无服装模式。')
+                coupleTemplate && recipe.pose
+                  ? t(
+                      '当前专属模板：{code} · {angle}专属。选好场景与男方出镜方式后一键填充正向+负向，并自动开启无服装模式。',
+                      { code: recipe.pose.姿势编号, angle: t(recipe.pose.角度) },
+                    )
                   : t('请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板。')
               }
             >
@@ -1592,8 +1597,10 @@ function StudioPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {(Object.keys(MALE_VIEWS) as MaleView[]).map((view) => {
                     const disabled =
-                      (view === 'lower' && !coupleTemplate?.allowLower) ||
-                      (view === 'pov' && !coupleTemplate?.allowPov)
+                      (view === 'lower' &&
+                        !(coupleViewTemplate ? coupleViewTemplate.allowLower : coupleTemplate?.allowLower)) ||
+                      (view === 'pov' &&
+                        !(coupleViewTemplate ? coupleViewTemplate.allowPov : coupleTemplate?.allowPov))
                     return (
                       <Button
                         key={view}

@@ -348,6 +348,42 @@ export function getCoupleTemplate(pose: PoseItem | null): CoupleTemplate | null 
   return COUPLE_TEMPLATES.find((t) => t.code === pose.姿势编号) ?? null
 }
 
+/** 最近一次套用双人模板的签名：用于姿势换走后防提示词残留。 */
+export interface AppliedCoupleSignature {
+  poseId: string
+  prompt: string
+  negativePrompt: string
+  /** 套用前无服装开关的状态，清理时恢复原状（用户自己开的不会被关掉）。 */
+  noCostumeBefore: boolean
+}
+
+export type CoupleResidueAction =
+  | { kind: 'none' }
+  | { kind: 'clear'; restoreNoCostume: boolean }
+  | { kind: 'keep-edited' }
+
+/**
+ * 姿势变化后的残留判定（纯函数）：
+ * - 没套用过、或仍是套用时的那个双人姿势：不动；
+ * - 换成其他姿势（普通/上传/清空/另一个双人姿势）且正/负向仍是套用原文：自动清理并恢复无服装原状；
+ * - 用户已手动改过任一文本框：不擅自删除，交给界面禁用模板区并提示。
+ */
+export function coupleResidueAction(
+  signature: AppliedCoupleSignature | null,
+  currentPose: PoseItem | null,
+  currentPrompt: string,
+  currentNegativePrompt: string,
+): CoupleResidueAction {
+  if (!signature) return { kind: 'none' }
+  if (currentPose && currentPose.source !== 'upload' && currentPose.id === signature.poseId) {
+    return { kind: 'none' }
+  }
+  if (currentPrompt === signature.prompt && currentNegativePrompt === signature.negativePrompt) {
+    return { kind: 'clear', restoreNoCostume: signature.noCostumeBefore }
+  }
+  return { kind: 'keep-edited' }
+}
+
 const NEGATIVE_COMMON =
   'penis on woman, futanari, deformed genitalia, swollen genitalia, extra limbs, deformed hands, extra fingers, fused bodies, merged limbs, clothes, underwear, panties, bra, censored, mosaic, blurry nipples, missing nipples, plastic skin, doll-like, text, watermark'
 

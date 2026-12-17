@@ -4,8 +4,10 @@ import { readFileSync } from 'node:fs'
 import {
   buildCoupleTemplate,
   COUPLE_TEMPLATES,
+  coupleResidueAction,
   getCoupleTemplate,
   getCoupleViewTemplate,
+  type AppliedCoupleSignature,
 } from '../src/lib/coupleTemplates'
 import { COUPLE_VIEW_TEMPLATES } from '../src/lib/coupleViewTemplates'
 import type { PoseItem, RecipeState } from '../src/types/gallery'
@@ -200,4 +202,62 @@ test('occluded penetration angles do not force exposed joining detail', () => {
     assert.match(applied.prompt, /结合部位被身体遮挡、不强行展示/, pose.id)
     assert.doesNotMatch(applied.negativePrompt, /hidden penetration/, pose.id)
   }
+})
+
+test('strict gating: only 双人缠绵 poses get a couple template', () => {
+  for (const system of ['上半身单人', '全身单人・性感系', '全身单人・标准系']) {
+    const pose = poseData.find((p) => p.体系 === system)
+    assert.ok(pose, system)
+    assert.equal(getCoupleTemplate(pose), null, system)
+    assert.equal(getCoupleViewTemplate(pose), null, system)
+    assert.equal(buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' }), null, system)
+  }
+  const uploaded = { ...poseByCode('P013'), source: 'upload' as const }
+  assert.equal(getCoupleTemplate(uploaded), null)
+  assert.equal(getCoupleViewTemplate(uploaded), null)
+  assert.equal(buildCoupleTemplate(recipeWithPose(uploaded), { scene: 'bedroom', maleView: 'full' }), null)
+  assert.equal(getCoupleTemplate(null), null)
+  assert.equal(getCoupleViewTemplate(null), null)
+  assert.equal(buildCoupleTemplate(recipeWithPose(null), { scene: 'bedroom', maleView: 'full' }), null)
+  // 双人姿势正常命中
+  assert.ok(getCoupleTemplate(poseByCode('P013')))
+  assert.ok(buildCoupleTemplate(recipeWithPose(poseByCode('P013')), { scene: 'bedroom', maleView: 'full' }))
+})
+
+test('residue cleanup: untouched applied prompt clears when pose leaves the couple pose', () => {
+  const pose = poseByCode('P013')
+  const applied = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' })
+  assert.ok(applied)
+  const signature: AppliedCoupleSignature = {
+    poseId: pose.id,
+    prompt: applied.prompt,
+    negativePrompt: applied.negativePrompt,
+    noCostumeBefore: false,
+  }
+  const single = poseData.find((p) => p.体系 === '全身单人・标准系')
+  assert.ok(single)
+  // 仍是套用时的姿势 / 没套用过：不动
+  assert.deepEqual(coupleResidueAction(signature, pose, applied.prompt, applied.negativePrompt), { kind: 'none' })
+  assert.deepEqual(coupleResidueAction(null, single, applied.prompt, applied.negativePrompt), { kind: 'none' })
+  // 换普通姿势 / 清空 / 上传图 / 另一个双人姿势：原文自动清理，恢复无服装原状
+  for (const next of [single, null, { ...pose, source: 'upload' as const }, poseByCode('P023')]) {
+    assert.deepEqual(
+      coupleResidueAction(signature, next, applied.prompt, applied.negativePrompt),
+      { kind: 'clear', restoreNoCostume: false },
+    )
+  }
+  // 无服装是用户自己先开的：清理后保持开启
+  assert.deepEqual(
+    coupleResidueAction({ ...signature, noCostumeBefore: true }, single, applied.prompt, applied.negativePrompt),
+    { kind: 'clear', restoreNoCostume: true },
+  )
+  // 用户手动改过任一文本框：不擅自删除
+  assert.deepEqual(
+    coupleResidueAction(signature, single, `${applied.prompt}改`, applied.negativePrompt),
+    { kind: 'keep-edited' },
+  )
+  assert.deepEqual(
+    coupleResidueAction(signature, single, applied.prompt, ''),
+    { kind: 'keep-edited' },
+  )
 })

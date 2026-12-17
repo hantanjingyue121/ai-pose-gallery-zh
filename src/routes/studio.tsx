@@ -63,9 +63,11 @@ import { applyPromptPreset, PROMPT_PRESETS, type PromptPreset } from '@/lib/prom
 import {
   buildCoupleTemplate,
   COUPLE_SCENES,
+  coupleResidueAction,
   getCoupleTemplate,
   getCoupleViewTemplate,
   MALE_VIEWS,
+  type AppliedCoupleSignature,
   type CoupleScene,
   type MaleView,
 } from '@/lib/coupleTemplates'
@@ -162,6 +164,30 @@ function StudioPage() {
   const [maleView, setMaleView] = useState<MaleView>('full')
   const coupleTemplate = getCoupleTemplate(recipe.pose)
   const coupleViewTemplate = getCoupleViewTemplate(recipe.pose)
+  // 双人模板只对「双人缠绵」姿势生效；记录最近一次套用签名，姿势换走后防提示词残留。
+  const appliedCoupleRef = useRef<AppliedCoupleSignature | null>(null)
+  const poseKey = recipe.pose ? `${recipe.pose.id}|${recipe.pose.体系}|${recipe.pose.source ?? ''}` : 'none'
+  useEffect(() => {
+    const signature = appliedCoupleRef.current
+    if (!signature) return
+    if (customPrompt === null) {
+      appliedCoupleRef.current = null
+      return
+    }
+    const action = coupleResidueAction(signature, recipe.pose, customPrompt, negativePrompt)
+    if (action.kind === 'none') return
+    appliedCoupleRef.current = null
+    if (action.kind === 'clear') {
+      setCustomPrompt(null)
+      setNegativePrompt('')
+      setNoCostume(action.restoreNoCostume)
+      toast.info(t('姿势已更换，已自动清除双人模板提示词'))
+    } else {
+      toast.info(t('双人模板提示词已被手动修改，未自动删除；当前姿势下双人模板不适用'))
+    }
+    // 只在姿势变化时判定残留，文本框内容取变化当刻的值
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poseKey])
   const [extraUrlInput, setExtraUrlInput] = useState('')
   const [showUrlInput, setShowUrlInput] = useState(false)
   const [stitchModalUrl, setStitchModalUrl] = useState<string | null>(null)
@@ -189,6 +215,12 @@ function StudioPage() {
     if (!applied) {
       toast.error(t('请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板'))
       return
+    }
+    appliedCoupleRef.current = {
+      poseId: recipe.pose?.id ?? '',
+      prompt: applied.prompt,
+      negativePrompt: applied.negativePrompt,
+      noCostumeBefore: Boolean(recipe.noCostume),
     }
     setCustomPrompt(applied.prompt)
     setNegativePrompt(applied.negativePrompt)
@@ -1578,16 +1610,21 @@ function StudioPage() {
                       '当前专属模板：{code} · {angle}专属。选好场景与男方出镜方式后一键填充正向+负向，并自动开启无服装模式。',
                       { code: recipe.pose.姿势编号, angle: t(recipe.pose.角度) },
                     )
-                  : t('请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板。')
+                  : !recipe.pose
+                    ? t('尚未选择姿势，双人模板不适用，请选「双人缠绵」姿势。')
+                    : recipe.pose.source === 'upload'
+                      ? t('当前是上传图，双人模板不适用，请选「双人缠绵」姿势。')
+                      : t('当前是普通姿势，双人模板不适用，请选「双人缠绵」姿势。')
               }
             >
-              <div className="space-y-2">
+              <div className={coupleTemplate ? 'space-y-2' : 'space-y-2 opacity-50'} aria-disabled={!coupleTemplate}>
                 <div className="flex flex-wrap gap-1.5">
                   {(Object.keys(COUPLE_SCENES) as CoupleScene[]).map((scene) => (
                     <Button
                       key={scene}
-                      variant={coupleScene === scene ? 'default' : 'outline'}
+                      variant={coupleScene === scene && coupleTemplate ? 'default' : 'outline'}
                       size="sm"
+                      disabled={!coupleTemplate}
                       onClick={() => setCoupleScene(scene)}
                     >
                       {t(COUPLE_SCENES[scene].label)}
@@ -1597,6 +1634,7 @@ function StudioPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {(Object.keys(MALE_VIEWS) as MaleView[]).map((view) => {
                     const disabled =
+                      !coupleTemplate ||
                       (view === 'lower' &&
                         !(coupleViewTemplate ? coupleViewTemplate.allowLower : coupleTemplate?.allowLower)) ||
                       (view === 'pov' &&

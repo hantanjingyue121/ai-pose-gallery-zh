@@ -7,22 +7,12 @@ import { portraitClause } from '@/lib/promptPresets'
  * - penetration 插入明确型：结合部位几何成立，插入动作明确写死；
  * - intimate 亲密接触型：肌肤相贴、亲吻抚摸、性器官贴近，不硬写插入；
  * - embrace 拥抱氛围型：依偎同眠等亲密氛围。
- * 入口默认隐藏，访问 ?adult=1 后写入 localStorage 常驻显示，?adult=0 关闭。
+ * 入口对所有访客直接显示。
  */
 
 export type CoupleTier = 'penetration' | 'intimate' | 'embrace'
 export type CoupleScene = 'bedroom' | 'bathroom' | 'sofa' | 'hotel'
 export type MaleView = 'full' | 'lower' | 'pov'
-
-export const ADULT_STORAGE_KEY = 'ai-pose-gallery-adult-templates'
-
-/** 纯函数：由 URL 参数与本地存储值决定模板入口是否显示（便于测试）。 */
-export function resolveAdultEnabled(search: string, stored: string | null): boolean {
-  const param = new URLSearchParams(search).get('adult')
-  if (param === '1') return true
-  if (param === '0') return false
-  return stored === '1'
-}
 
 export const COUPLE_SCENES: Record<CoupleScene, { label: string; clause: string }> = {
   bedroom: {

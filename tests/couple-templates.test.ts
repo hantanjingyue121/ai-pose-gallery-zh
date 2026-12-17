@@ -5,7 +5,6 @@ import {
   buildCoupleTemplate,
   COUPLE_TEMPLATES,
   getCoupleTemplate,
-  resolveAdultEnabled,
 } from '../src/lib/coupleTemplates'
 import type { PoseItem, RecipeState } from '../src/types/gallery'
 
@@ -109,10 +108,8 @@ test('non-couple or uploaded poses have no couple template', () => {
   assert.equal(getCoupleTemplate({ ...poseByCode('P013'), source: 'upload' }), null)
 })
 
-test('adult gate: ?adult=1 enables, ?adult=0 disables, stored value persists', () => {
-  assert.equal(resolveAdultEnabled('?adult=1', null), true)
-  assert.equal(resolveAdultEnabled('?adult=0', '1'), false)
-  assert.equal(resolveAdultEnabled('', '1'), true)
-  assert.equal(resolveAdultEnabled('', null), false)
-  assert.equal(resolveAdultEnabled('?foo=bar', null), false)
+test('couple templates are public: no adult gate exports remain', async () => {
+  const mod = await import('../src/lib/coupleTemplates.ts')
+  assert.equal('resolveAdultEnabled' in mod, false)
+  assert.equal('ADULT_STORAGE_KEY' in mod, false)
 })

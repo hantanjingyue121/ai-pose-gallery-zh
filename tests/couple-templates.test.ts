@@ -261,3 +261,33 @@ test('residue cleanup: untouched applied prompt clears when pose leaves the coup
     { kind: 'keep-edited' },
   )
 })
+
+test('base templates carry no visibility assertions; the angle layer decides visibility', () => {
+  const banned =
+    /清晰可见|一览无余|一览无遗|暴露无遗|尽收眼底|若隐若现|清晰可辨|看得见|visible|clearly visible|fully exposed|in full view|on display/i
+  for (const t of COUPLE_TEMPLATES) {
+    assert.doesNotMatch(t.action, banned, `${t.code} action visibility-neutral`)
+    assert.doesNotMatch(t.mood, banned, `${t.code} mood visibility-neutral`)
+  }
+})
+
+test('P060 斜侧: base segment no longer contradicts the occluded angle judgement', () => {
+  const pose = couplePoses.find((p) => p.id === 'pair60_P060_diag')
+  assert.ok(pose)
+  const applied = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' })
+  assert.ok(applied)
+  assert.doesNotMatch(applied.prompt, /清晰可见|deep penetration visible/)
+  assert.match(applied.prompt, /结合处位于抱起的双腿之间/)
+  assert.match(applied.prompt, /结合处被屈起的大腿与男方手臂部分遮挡/)
+  assert.match(applied.prompt, /不要画出清晰的结合细节/)
+})
+
+test('P060 俯视 (contact=visible): explicit joining detail still comes from the angle layer', () => {
+  const pose = couplePoses.find((p) => p.id === 'pair60_P060_high')
+  assert.ok(pose)
+  const applied = buildCoupleTemplate(recipeWithPose(pose), { scene: 'bedroom', maleView: 'full' })
+  assert.ok(applied)
+  assert.equal(applied.viewTemplate?.contact, 'visible')
+  assert.match(applied.prompt, /结合处清晰可见，阴茎没入抱起双腿之间的阴道、阴唇紧裹茎身/)
+  assert.match(applied.prompt, /fully exposed genitalia/)
+})

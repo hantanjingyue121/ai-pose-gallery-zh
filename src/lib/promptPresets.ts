@@ -19,7 +19,7 @@ const NEGATIVE_BASE =
 const NEGATIVE_TAIL =
   'extra limbs, deformed hands, extra fingers, plastic skin, smooth skin, airbrushed skin, doll-like, text, watermark'
 
-function portraitClause(recipe: RecipeState): string {
+export function portraitClause(recipe: RecipeState): string {
   if (!recipe.portrait) {
     return '• 人物：一位成年女性，面容精致自然，肤色全身统一。不保留任何参考图中的服装与配饰，不复制姿势参考图的白模外观。'
   }

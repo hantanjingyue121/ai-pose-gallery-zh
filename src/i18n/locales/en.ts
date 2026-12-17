@@ -590,6 +590,20 @@ const dict: Record<string, string> = {
   "已开启无服装模式：不使用服装参考图": "No-outfit mode on: outfit reference will not be used",
   "已关闭无服装模式": "No-outfit mode off",
   "角色配方槽 ({count}/{total})": "Recipe slots ({count}/{total})",
+  "请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板": "Select a couple pose first, then apply the couple template",
+  "已套用双人极致模板（正向+负向已填充，无服装模式已开启）": "Couple template applied (prompt + negative filled, no-outfit mode on)",
+  "双人极致模板": "Couple template",
+  "已选双人姿势，选好场景与男方出镜方式后一键填充正向+负向，并自动开启无服装模式。": "Couple pose selected. Pick a scene and male framing, then fill prompt + negative in one click; no-outfit mode turns on automatically.",
+  "请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板。": "Select a couple pose first, then apply the couple template.",
+  "当前姿势几何不支持此出镜方式": "This pose geometry does not support that framing",
+  "套用双人极致模板": "Apply couple template",
+  "卧室暖光": "Warm bedroom",
+  "浴室湿身": "Wet shower",
+  "沙发客厅": "Living-room sofa",
+  "酒店落地窗夜景": "Hotel window night view",
+  "完整出镜": "Full body",
+  "只露下半身": "Lower body only",
+  "第一人称视角": "First-person POV",
 }
 
 export default dict

@@ -60,6 +60,16 @@ import {
 } from '@/services/aiGenerator'
 import { poseImagePath, poseThumbPath, referenceImageUrl, uploadedReferences } from '@/lib/recipeImages'
 import { applyPromptPreset, PROMPT_PRESETS, type PromptPreset } from '@/lib/promptPresets'
+import {
+  ADULT_STORAGE_KEY,
+  buildCoupleTemplate,
+  COUPLE_SCENES,
+  getCoupleTemplate,
+  MALE_VIEWS,
+  resolveAdultEnabled,
+  type CoupleScene,
+  type MaleView,
+} from '@/lib/coupleTemplates'
 import { useStudio } from '@/store/studioStore'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import type { RandomScope, ReferenceSlot } from '@/lib/randomRecipe'
@@ -149,6 +159,26 @@ function StudioPage() {
   const prompt = customPrompt ?? defaultPrompt
   const [recoveryTaskId, setRecoveryTaskId] = useState('')
   const [showAdvanced, setShowAdvanced] = useState(false)
+  // 双人极致模板入口默认隐藏：访问 ?adult=1 开启并常驻，?adult=0 关闭。
+  const [adultEnabled] = useState(() => {
+    try {
+      return resolveAdultEnabled(window.location.search, localStorage.getItem(ADULT_STORAGE_KEY))
+    } catch {
+      return false
+    }
+  })
+  const [coupleScene, setCoupleScene] = useState<CoupleScene>('bedroom')
+  const [maleView, setMaleView] = useState<MaleView>('full')
+  useEffect(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('adult')
+      if (param === '1') localStorage.setItem(ADULT_STORAGE_KEY, '1')
+      if (param === '0') localStorage.removeItem(ADULT_STORAGE_KEY)
+    } catch {
+      // 存储不可用时仅本次访问按 URL 参数显示
+    }
+  }, [])
+  const coupleTemplate = getCoupleTemplate(recipe.pose)
   const [extraUrlInput, setExtraUrlInput] = useState('')
   const [showUrlInput, setShowUrlInput] = useState(false)
   const [stitchModalUrl, setStitchModalUrl] = useState<string | null>(null)
@@ -169,6 +199,18 @@ function StudioPage() {
     setNegativePrompt(applied.negativePrompt)
     if (applied.noCostume && !recipe.noCostume) setNoCostume(true)
     toast.success(t('已套用预设：{label}（正向+负向已填充，无服装模式已开启）', { label: t(preset.label) }))
+  }
+
+  const handleApplyCoupleTemplate = () => {
+    const applied = buildCoupleTemplate(recipe, { scene: coupleScene, maleView })
+    if (!applied) {
+      toast.error(t('请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板'))
+      return
+    }
+    setCustomPrompt(applied.prompt)
+    setNegativePrompt(applied.negativePrompt)
+    if (!recipe.noCostume) setNoCostume(true)
+    toast.success(t('已套用双人极致模板（正向+负向已填充，无服装模式已开启）'))
   }
 
   const handleSelectComfyPreset = (preset: ComfyUiParams['workflowPreset']) => {
@@ -1544,6 +1586,55 @@ function StudioPage() {
                 ))}
               </div>
             </Field>
+
+            {adultEnabled && (
+              <Field
+                label={t('双人极致模板')}
+                hint={
+                  coupleTemplate
+                    ? t('已选双人姿势，选好场景与男方出镜方式后一键填充正向+负向，并自动开启无服装模式。')
+                    : t('请先在姿势库选择「双人缠绵」姿势，再套用双人极致模板。')
+                }
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.keys(COUPLE_SCENES) as CoupleScene[]).map((scene) => (
+                      <Button
+                        key={scene}
+                        variant={coupleScene === scene ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setCoupleScene(scene)}
+                      >
+                        {t(COUPLE_SCENES[scene].label)}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.keys(MALE_VIEWS) as MaleView[]).map((view) => {
+                      const disabled =
+                        (view === 'lower' && !coupleTemplate?.allowLower) ||
+                        (view === 'pov' && !coupleTemplate?.allowPov)
+                      return (
+                        <Button
+                          key={view}
+                          variant={maleView === view && !disabled ? 'default' : 'outline'}
+                          size="sm"
+                          disabled={disabled}
+                          title={disabled ? t('当前姿势几何不支持此出镜方式') : undefined}
+                          onClick={() => setMaleView(view)}
+                        >
+                          {t(MALE_VIEWS[view].label)}
+                        </Button>
+                      )
+                    })}
+                    <Button size="sm" disabled={!coupleTemplate} onClick={handleApplyCoupleTemplate}>
+                      <SparklesIcon className="size-3.5" />
+                      {t('套用双人极致模板')}
+                    </Button>
+                  </div>
+                </div>
+              </Field>
+            )}
 
             <Textarea
               value={prompt}

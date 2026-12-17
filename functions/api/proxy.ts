@@ -22,6 +22,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://generativelanguage.googleapis.com', // Google Gemini
   'https://api.openai.com', // OpenAI
   'https://api.pixai.art', // PixAI
+  'https://api-inference.modelscope.cn', // 魔搭 ModelScope API-Inference
 ]
 
 function matchOriginRule(target: URL, rawRule: string): boolean {
@@ -118,7 +119,7 @@ export const handleProxy = async (context: { request: Request; env?: ProxyEnv })
   }
 
   const forwardHeaders = new Headers()
-  for (const key of ['content-type', 'authorization', 'x-goog-api-key', 'x-dashscope-async']) {
+  for (const key of ['content-type', 'authorization', 'x-goog-api-key', 'x-dashscope-async', 'x-modelscope-async-mode', 'x-modelscope-task-type']) {
     const val = request.headers.get(key)
     if (val) forwardHeaders.set(key, val)
   }

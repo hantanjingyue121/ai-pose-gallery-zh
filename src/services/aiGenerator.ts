@@ -1,4 +1,5 @@
 import { generateWithPixAi, PIXAI_MODELS, type PixAiTaskHandle, type PreparedPixAiGeneration } from './pixai'
+import { generateWithModelScope, MODELSCOPE_DEFAULT_BASE_URL, MODELSCOPE_MODELS } from './modelscope'
 import type { ApiConfig, ExtraReferenceImage, ImageProviderId, RecipeState } from '@/types/gallery'
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, stripCostumeNode, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
@@ -86,6 +87,14 @@ export const PROVIDER_META: Record<
       { value: 'doubao-seededit-3-0-i2i-250628', label: 'doubao-seededit-3-0-i2i-250628' },
       { value: 'custom', label: '自定义模型 ID / Endpoint' },
     ],
+  },
+  modelscope: {
+    id: 'modelscope',
+    name: '魔搭 ModelScope',
+    shortName: 'ModelScope',
+    defaultBaseUrl: MODELSCOPE_DEFAULT_BASE_URL,
+    docUrl: 'https://www.modelscope.cn/docs/model-service/API-Inference/intro',
+    models: MODELSCOPE_MODELS,
   },
   pixai: {
     id: 'pixai', name: 'PixAI', shortName: 'PixAI',
@@ -1655,6 +1664,26 @@ export async function generateCharacterImage(params: {
 
   if (provider === 'comfyui') {
     return generateWithComfyUi({ recipe, prompt, negativePrompt: params.negativePrompt, config, baseUrl, apiKey, onProgress, onSubmitting: params.onSubmitting, onSubmitted: params.onSubmitted, signal: params.signal })
+  }
+
+  if (provider === 'modelscope') {
+    // 魔搭 API 只支持单张 image_url 图生图：传人像参考图（第一张），
+    // 服装/姿势靠提示词描述；无公网 URL 的上传图转 data URL 传入
+    const first = rawSources[0]
+    const imageUrl = first.startsWith('data:') ? first : toPublicHttpsUrl(first)
+    const imageUrlOut = await generateWithModelScope({
+      baseUrl,
+      apiKey,
+      model,
+      prompt,
+      imageUrl,
+      negativePrompt: params.negativePrompt,
+      size: config.modelscopeParams.size,
+      fetchImpl: (url, init) => smartFetch(url, init, config.useProxy),
+      onProgress: (message) => onProgress?.({ stage: 'running', message }),
+      signal: params.signal,
+    })
+    return { imageUrl: imageUrlOut, modelUsed: model, providerUsed: provider }
   }
 
   // 判断当前请求是否需要转换为本地 Base64：

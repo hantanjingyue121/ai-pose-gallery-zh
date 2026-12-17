@@ -1,5 +1,8 @@
 // 英文界面文案：key 为源码中 t() 的中文原文，缺失时自动回退为中文。
 const dict: Record<string, string> = {
+  "魔搭 ModelScope": "ModelScope",
+  "魔搭 API-Inference：API Key 填魔搭访问令牌（ms- 开头，在 modelscope.cn/my/myaccesstoken 创建），账号需绑定已实名的阿里云账号；按魔粒计费（Qwen-Image-2.1 约 2 魔粒/张）。官方原版模型有内容审查。接口只支持单张参考图，生成时传人像图，服装与姿势靠提示词描述。默认启用本站代理，Token 随请求发送到本站代理与魔搭，请仅在可信部署上使用。": "ModelScope API-Inference: enter your ModelScope access token (starts with ms-, create at modelscope.cn/my/myaccesstoken) as the API Key. Your account must be bound to a verified Alibaba Cloud account; billed in magicube credits (Qwen-Image-2.1 ≈ 2 per image). The official model has content moderation. The API accepts a single reference image: the portrait is sent, outfit and pose are described in the prompt. This site proxy is enabled by default; the token is sent to this site proxy and ModelScope, use only on trusted deployments.",
+  "魔搭只支持单张参考图：传人像图，服装与姿势靠提示词描述；按魔粒计费，官方模型有内容审查。": "ModelScope accepts a single reference image: the portrait is sent, outfit and pose are described in the prompt; billed in magicube credits, official model has content moderation.",
   "当前已开启安全模式（已隐藏 18+ 敏感内容），点击可解锁完整图库": "Safe mode is on (18+ sensitive content hidden). Click to unlock the full gallery",
   "当前已显示 18+ 完整图库，点击可切回安全模式": "18+ full gallery is shown. Click to switch back to safe mode",
   "安全模式 (SFW)": "Safe mode (SFW)",

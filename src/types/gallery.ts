@@ -87,7 +87,7 @@ export interface RecipeState {
   extraImages?: ExtraReferenceImage[]
 }
 
-export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'comfyui' | 'pixai'
+export type ImageProviderId = 'gemini' | 'gpt' | 'qwen' | 'doubao' | 'comfyui' | 'pixai' | 'modelscope'
 
 export interface ProviderEndpointConfig {
   baseUrl: string
@@ -160,6 +160,10 @@ export interface PixAiParams {
   seed?: number
 }
 
+export interface ModelScopeParams {
+  size: '1024x1536' | '1024x1024' | '1536x1024' | '768x1024'
+}
+
 export interface ApiConfig {
   activeProvider: ImageProviderId
   imagePassMode: ImagePassMode
@@ -172,6 +176,7 @@ export interface ApiConfig {
   qwenParams: QwenParams
   doubaoParams: DoubaoParams
   pixaiParams: PixAiParams
+  modelscopeParams: ModelScopeParams
   comfyuiParams: ComfyUiParams
 }
 

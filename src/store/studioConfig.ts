@@ -5,7 +5,7 @@ import { DEFAULT_PIXAI_PARAMS, PIXAI_MODEL, PIXAI_MODELS } from '@/services/pixa
 const COMFY_CONFIG_VERSION = 4
 
 export const shouldEnableProxyByDefault = (provider?: ImageProviderId) =>
-  provider === 'qwen' || provider === 'doubao' || provider === 'pixai'
+  provider === 'qwen' || provider === 'doubao' || provider === 'pixai' || provider === 'modelscope'
 
 export const DEFAULT_API_CONFIG: ApiConfig = {
   activeProvider: 'gemini',
@@ -39,6 +39,12 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
       model: PROVIDER_META.doubao.models[0].value,
       customModel: '',
     },
+    modelscope: {
+      baseUrl: PROVIDER_META.modelscope.defaultBaseUrl,
+      apiKey: '',
+      model: PROVIDER_META.modelscope.models[0].value,
+      customModel: '',
+    },
     comfyui: {
       baseUrl: PROVIDER_META.comfyui.defaultBaseUrl,
       apiKey: '',
@@ -47,6 +53,7 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
     },
   },
   pixaiParams: { ...DEFAULT_PIXAI_PARAMS },
+  modelscopeParams: { size: '1024x1536' },
   gptParams: {
     endpointMode: 'images_edits_json',
     size: '1024x1536',
@@ -140,6 +147,7 @@ export function mergeStoredConfig(raw: unknown): ApiConfig {
       qwen: { ...DEFAULT_API_CONFIG.providers.qwen, ...obj.providers?.qwen },
       doubao: { ...DEFAULT_API_CONFIG.providers.doubao, ...obj.providers?.doubao },
       pixai: { ...DEFAULT_API_CONFIG.providers.pixai, ...obj.providers?.pixai, model: PIXAI_MODELS.some((entry) => entry.value === obj.providers?.pixai?.model) ? obj.providers!.pixai.model : PIXAI_MODEL, customModel: '' },
+      modelscope: { ...DEFAULT_API_CONFIG.providers.modelscope, ...obj.providers?.modelscope },
       comfyui: comfy.provider,
     },
     gptParams: { ...DEFAULT_API_CONFIG.gptParams, ...obj.gptParams },
@@ -147,6 +155,7 @@ export function mergeStoredConfig(raw: unknown): ApiConfig {
     qwenParams: { ...DEFAULT_API_CONFIG.qwenParams, ...obj.qwenParams },
     doubaoParams: { ...DEFAULT_API_CONFIG.doubaoParams, ...obj.doubaoParams },
     pixaiParams: { ...DEFAULT_PIXAI_PARAMS, ...obj.pixaiParams, mode: obj.providers?.pixai?.model !== '2050048243034896798' && ['default', 'pro', 'ultra'].includes(obj.pixaiParams?.mode || '') ? obj.pixaiParams!.mode : 'default' },
+    modelscopeParams: { ...DEFAULT_API_CONFIG.modelscopeParams, ...obj.modelscopeParams },
     comfyuiParams: comfy.params,
   }
 }

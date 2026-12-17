@@ -28,7 +28,7 @@ export const Route = createFileRoute('/settings')({
   component: SettingsPage,
 })
 
-const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'modelscope', 'pixai', 'comfyui']
 
 function SettingsPage() {
   const { apiConfig, updateApiConfig, updateProviderConfig, comfyConnection } = useStudio()
@@ -218,6 +218,7 @@ function SettingsPage() {
       )}
 
       {/* 全局传输设置 */}
+      {pid === 'modelscope' && <p className="text-sm text-muted-foreground">{t('魔搭 API-Inference：API Key 填魔搭访问令牌（ms- 开头，在 modelscope.cn/my/myaccesstoken 创建），账号需绑定已实名的阿里云账号；按魔粒计费（Qwen-Image-2.1 约 2 魔粒/张）。官方原版模型有内容审查。接口只支持单张参考图，生成时传人像图，服装与姿势靠提示词描述。默认启用本站代理，Token 随请求发送到本站代理与魔搭，请仅在可信部署上使用。')}</p>}
       {pid === 'pixai' && <p className="text-sm text-muted-foreground">{t('支持 Tsubaki.3 和 Tsubaki.3 Flash，每次输出一张。人像、服装、姿势各一图，按原始图片上传；默认启用本站代理。Key 随请求发送到本站代理与 PixAI，请仅在可信部署上使用。')}</p>}
       {pid !== 'comfyui' && (
         <Section title={t('全局请求选项')}>

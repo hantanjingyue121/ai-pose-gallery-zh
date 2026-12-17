@@ -67,6 +67,7 @@ import { selectCostumeView } from '@/lib/costumeSources'
 import type {
   ComfyUiParams,
   DoubaoParams,
+  ModelScopeParams,
   GeminiParams,
   GenerationHistoryItem,
   GptParams,
@@ -82,7 +83,7 @@ export const Route = createFileRoute('/studio')({
   component: StudioPage,
 })
 
-const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
+const PROVIDER_LIST: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'modelscope', 'pixai', 'comfyui']
 
 function StudioPage() {
   const {
@@ -115,6 +116,7 @@ function StudioPage() {
     updateGeminiParams,
     updateQwenParams,
     updateDoubaoParams,
+    updateModelScopeParams,
     updateComfyUiParams,
     randomizeRecipe,
     randomizeSlot,
@@ -1392,6 +1394,30 @@ function StudioPage() {
                         </SelectContent>
                       </Select>
                     </Field>
+                  </>
+                )}
+
+                {activeProvider === 'modelscope' && (
+                  <>
+                    <Field label={t('输出尺寸 (size)')}>
+                      <Select
+                        value={apiConfig.modelscopeParams.size}
+                        onValueChange={(v) =>
+                          updateModelScopeParams({ size: v as ModelScopeParams['size'] })
+                        }
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1024x1536">1024x1536</SelectItem>
+                          <SelectItem value="768x1024">768x1024</SelectItem>
+                          <SelectItem value="1024x1024">1024x1024</SelectItem>
+                          <SelectItem value="1536x1024">1536x1024</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <p className="text-xs text-muted-foreground">{t('魔搭只支持单张参考图：传人像图，服装与姿势靠提示词描述；按魔粒计费，官方模型有内容审查。')}</p>
                   </>
                 )}
 

@@ -88,6 +88,8 @@ import type {
   PixAiParams,
 } from '@/types/gallery'
 import { costumeName, portraitStyle, portraitTitle, poseName, t, term } from '@/i18n'
+import { MATERIAL_KINDS, MATERIAL_META, materialThumb, materialsPromptOnly, selectedMaterials } from '@/lib/materials'
+import { SchemeBar } from '@/components/layout/SchemeBar'
 
 export const Route = createFileRoute('/studio')({
   staticData: { title: 'AI 合成台' },
@@ -116,6 +118,7 @@ function StudioPage() {
     setCostume,
     setNoCostume,
     setPose,
+    setMaterial,
     toggleRecipePoseDepth,
     addExtraImage,
     removeExtraImage,
@@ -156,7 +159,7 @@ function StudioPage() {
   const supportsInputFidelity = Boolean(getGptInputFidelity(gptModel, 'high') || getGptInputFidelity(gptModel, 'low'))
 
   const activeWorkflowImages = activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
-  const defaultPrompt = buildRecipePrompt(activeProvider === 'pixai' ? { ...recipe, extraImages: [] } : recipe, apiConfig.stylePreset, activeWorkflowImages)
+  const defaultPrompt = buildRecipePrompt(activeProvider === 'pixai' ? { ...recipe, extraImages: [] } : recipe, apiConfig.stylePreset, activeWorkflowImages, { provider: activeProvider })
   const prompt = customPrompt ?? defaultPrompt
   const [recoveryTaskId, setRecoveryTaskId] = useState('')
   const [showAdvanced, setShowAdvanced] = useState(false)
@@ -369,7 +372,7 @@ function StudioPage() {
   ].filter((slot) => slot.node && slot.node !== 'none' && parsedComfyNodes.imageNodes.some((node) => node.id === slot.node && node.emptyValue === undefined) && !slot.image).map((slot) => slot.label) : activeProvider === 'pixai' ? [['人像', recipe.portrait], ['服装', recipe.noCostume ? null : recipe.costume], ['姿势', recipe.pose]].filter(([, image]) => !image).map(([label]) => String(label)) : []
 
   const extraImages = recipe.extraImages || []
-  const hasStitchRefs = Boolean(recipe.portrait || (!recipe.noCostume && recipe.costume) || recipe.pose || extraImages.length > 0)
+  const hasStitchRefs = Boolean(recipe.portrait || (!recipe.noCostume && recipe.costume) || recipe.pose || selectedMaterials(recipe).length > 0 || extraImages.length > 0)
   const hasAnyRef = hasStitchRefs || activeWorkflowImages.length > 0
 
   const processFiles = async (files: File[]) => {
@@ -785,6 +788,51 @@ function StudioPage() {
                 {randomControls('pose', '姿势')}
               </div>
             </div>
+
+            {/* 素材槽位：发型/场景为正式槽位，表情/光影/道具/家具为附加素材槽位 */}
+            <div className="grid min-w-0 grid-cols-2 gap-2 @min-[42rem]/section:grid-cols-3">
+              {MATERIAL_KINDS.map((kind) => {
+                const item = recipe.materials?.[kind]
+                return (
+                  <div key={kind} className="relative flex min-w-0 items-center gap-2 rounded-xl bg-background p-2">
+                    {item ? (
+                      <>
+                        <img src={materialThumb(item)} alt={item.name} className="h-11 w-9 shrink-0 rounded-lg object-cover" />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11px] text-muted-foreground">
+                            {t(MATERIAL_META[kind].label)}
+                            {MATERIAL_META[kind].formal ? '' : ` · ${t('附加素材')}`}
+                          </div>
+                          <div className="line-clamp-2 text-xs leading-snug font-medium" title={item.name}>{item.name}</div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={t('清除{label}参考图', { label: t(MATERIAL_META[kind].label) })}
+                          onClick={() => setMaterial(kind, null)}
+                          className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        >
+                          <XIcon className="size-3.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <Link
+                        to="/materials"
+                        search={{ kind }}
+                        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-muted-foreground hover:text-foreground"
+                      >
+                        <span className="truncate text-xs">+ {t('选{label}', { label: t(MATERIAL_META[kind].label) })}</span>
+                      </Link>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+            {selectedMaterials(recipe).length > 0 && materialsPromptOnly(activeProvider) && (
+              <p className="text-xs text-muted-foreground">
+                {t('当前服务商不发送素材参考图，发型/表情/场景等素材只写进提示词，不占参考图位。')}
+              </p>
+            )}
+            <SchemeBar />
 
             {/* 附加参考图列表 + 可视化拖拽/粘贴上传框 */}
             <div className="space-y-2 pt-1">

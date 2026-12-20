@@ -4,6 +4,7 @@ import type { ApiConfig, ExtraReferenceImage, ImageProviderId, RecipeState } fro
 import { getGptInputFidelity } from '@/lib/gptImageCapabilities'
 import { applyWorkflowOverrides, getWorkflowImages, stripCostumeNode, validateReferenceCombinations, workflowIdentity, type ComfyObjectInfo } from '@/lib/comfyWorkflowParameters'
 import { poseImagePath, referenceImageUrl } from '@/lib/recipeImages'
+import { materialClause, materialImage, materialsPromptOnly, selectedMaterials } from '@/lib/materials'
 import qwen2509ThreeImageWorkflow from '@/workflows/qwen_image_edit_2509_3img.api.json'
 
 export interface ProviderModelOption {
@@ -171,7 +172,14 @@ export const STYLE_PRESETS: Record<string, { label: string; prompt: string }> = 
 // 用自然语言逐项描述（人物 / 服装 / 姿势），实测比堆砌要点更能让多图编辑模型还原服装、避免照搬人体模型线条
 const PHOTO_STYLES = new Set(['realistic', 'fashion', 'film'])
 
-export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic', workflowImages: ExtraReferenceImage[] = []): string {
+export function buildRecipePrompt(
+  recipe: RecipeState,
+  stylePreset = 'realistic',
+  workflowImages: ExtraReferenceImage[] = [],
+  options: { provider?: ImageProviderId } = {}
+): string {
+  // 魔搭/PixAI/ComfyUI 不发送素材参考图，素材只写进提示词且不占图位编号
+  const promptOnlyMaterials = options.provider ? materialsPromptOnly(options.provider) : false
   const styleInfo = STYLE_PRESETS[stylePreset] ?? STYLE_PRESETS.realistic
   const isPhoto = PHOTO_STYLES.has(stylePreset)
   const costume = recipe.noCostume ? null : recipe.costume
@@ -225,6 +233,10 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   if (faceless) {
     clauses.push('• 无脸展示：生成一位穿着参考服装的成年展示人物，脸部保持无五官的自然肤色表面，不添加眼睛、鼻子、嘴巴或具体人物身份；全身裸露皮肤的颜色统一，不照搬服装图或姿势图的灰白人台材质。')
   }
+  for (const material of selectedMaterials(recipe)) {
+    clauses.push(materialClause(material, promptOnlyMaterials ? null : idx))
+    if (!promptOnlyMaterials) idx++
+  }
   for (const reference of workflowImages.filter((image) => image.role !== 'character_sheet')) {
     clauses.push(`• 工作流参考：参考图${idx}（${reference.name || '补充参考'}）中的相关元素，具体用途以工作流要求为准。`)
     idx++
@@ -241,7 +253,7 @@ export function buildRecipePrompt(recipe: RecipeState, stylePreset = 'realistic'
   }
 
   const lines = [
-    `请根据${workflowImages.some((image) => image.role === 'character_sheet') ? '提供的角色设定参考' : `提供的 ${idx - 1} 张参考图`}，生成一张完整的${faceless ? '人物穿搭展示图' : isPhoto ? '真实人物照片' : '人物图像'}：`,
+    `请根据${workflowImages.some((image) => image.role === 'character_sheet') ? '提供的角色设定参考' : idx > 1 ? `提供的 ${idx - 1} 张参考图` : '以下描述'}，生成一张完整的${faceless ? '人物穿搭展示图' : isPhoto ? '真实人物照片' : '人物图像'}：`,
     ...clauses,
   ]
   if (styleInfo.prompt) {
@@ -306,6 +318,13 @@ export async function stitchRecipeCanvas(recipe: RecipeState): Promise<string> {
       tag: `图${idx++} · 姿势`,
       sub: `${recipe.pose.姿势名称}（${recipe.pose.角度}${recipe.pose.useDepth ? ' · 深度图' : ''}）`,
       src: poseImagePath(recipe.pose),
+    })
+  }
+  for (const material of selectedMaterials(recipe)) {
+    list.push({
+      tag: `图${idx++} · ${material.name}`,
+      sub: material.category ? `${material.category} · ${material.name}` : material.name,
+      src: materialImage(material),
     })
   }
   for (const extra of recipe.extraImages || []) {
@@ -1646,12 +1665,15 @@ export async function generateCharacterImage(params: {
     recipe.portrait && (recipe.portrait.原图 || recipe.portrait.缩略图),
     !recipe.noCostume && recipe.costume && (recipe.costume.预览图 || recipe.costume.原图 || recipe.costume.缩略图),
     recipe.pose && poseImagePath(recipe.pose),
+    // 素材参考图：多图协议随图发送；魔搭/PixAI/ComfyUI 只进提示词（见 materialsPromptOnly）
+    ...(materialsPromptOnly(provider) ? [] : selectedMaterials(recipe).map((m) => materialImage(m))),
     ...(recipe.extraImages || []).map((x) => x.url),
     ...(provider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(config.comfyuiParams.workflowJson)
       ? Object.values(recipe.workflowImages || {}).map((image) => image.url) : []),
   ].filter(Boolean) as string[]
 
-  if (!rawSources.length) {
+  // 魔搭支持文生图：只有素材（只进提示词）时也不报错，走纯文字生成
+  if (!rawSources.length && provider !== 'modelscope') {
     throw new Error('请先选择或上传至少 1 张参考图')
   }
 
@@ -1670,7 +1692,7 @@ export async function generateCharacterImage(params: {
     // 魔搭 API 只支持单张 image_url 图生图：传人像参考图（第一张），
     // 服装/姿势靠提示词描述；无公网 URL 的上传图转 data URL 传入
     const first = rawSources[0]
-    const imageUrl = first.startsWith('data:') ? first : toPublicHttpsUrl(first)
+    const imageUrl = first ? (first.startsWith('data:') ? first : toPublicHttpsUrl(first)) : undefined
     const imageUrlOut = await generateWithModelScope({
       baseUrl,
       apiKey,

@@ -81,6 +81,10 @@ function GuidePage() {
             })}
           </p>
           <p>
+            <strong className="text-foreground">{t('• 素材库来源：')}</strong>
+            {t('表情库源自 WaveSpeed AI Emotion Gallery（图片可免费商用，头模 ICT-FaceKit © USC ICT，MIT）；发型库源自たき AI / CharaDB（标签 CC0，图片只从原站热链、禁止再分发）；场景、光影、道具、家具源自 Shisei / wquguru（CC0 1.0）。六库目录结构参考 PoseWear（atuizz/posewear，代码 MIT）公开目录整理并注明来源，本站不使用其名称作品牌。')}
+          </p>
+          <p>
             <strong className="text-foreground">{t('• 使用与分发限制：')}</strong>
             {tn('人像库遵循 {cc0}；原有姿势库与现实服装库免费供个人学习与 AI 生图参考使用，{noResale}。', {
               cc0: <strong className="text-emerald-600 dark:text-emerald-400">{t('CC0 1.0 协议')}</strong>,

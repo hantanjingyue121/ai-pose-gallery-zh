@@ -10,11 +10,13 @@ import {
   ExternalLinkIcon,
   PlusIcon,
   RotateCcwIcon,
+  ScaleIcon,
   SearchIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/notifications'
 import { ANGLES, isNsfwPose, isNsfwPoseSystem, posesQuery } from '@/api/gallery'
+import { CompareDialog } from '@/components/common/CompareDialog'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -48,6 +50,38 @@ function PosesPage() {
   const [shown, setShown] = useState(60)
   const [hoverAngles, setHoverAngles] = useState<Record<string, string>>({})
   const [viewer, setViewer] = useState<{ groupIndex: number; item: PoseItem } | null>(null)
+  const [compareItems, setCompareItems] = useState<PoseItem[]>([])
+  const [compareOpen, setCompareOpen] = useState(false)
+  const toggleCompare = (item: PoseItem) => {
+    setCompareItems((items) => {
+      if (items.some((x) => x.id === item.id)) return items.filter((x) => x.id !== item.id)
+      if (items.length >= 4) {
+        toast.info(t('同屏对比最多选 4 张'))
+        return items
+      }
+      return [...items, item]
+    })
+  }
+  const compareButton = (item: PoseItem) => {
+    const active = compareItems.some((x) => x.id === item.id)
+    return (
+      <button
+        type="button"
+        aria-label={t('加入对比')}
+        aria-pressed={active}
+        onClick={(e) => {
+          e.stopPropagation()
+          toggleCompare(item)
+        }}
+        className={cn(
+          'absolute right-2 bottom-2 flex size-7 items-center justify-center rounded-full shadow transition',
+          active ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white hover:bg-black/80'
+        )}
+      >
+        <ScaleIcon className="size-3.5" />
+      </button>
+    )
+  }
 
   const activeLine = safeMode && line && isNsfwPoseSystem(line) ? '' : line
 
@@ -143,6 +177,12 @@ function PosesPage() {
         title={t('动作姿势库')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {compareItems.length >= 2 && (
+              <Button size="sm" onClick={() => setCompareOpen(true)}>
+                <ScaleIcon className="size-3.5" />
+                {t('同屏对比')} ({compareItems.length})
+              </Button>
+            )}
             {/* 素体白模 / 深度图 切换 */}
             <div className="inline-flex items-center rounded-lg border border-border/70 bg-muted p-0.5">
               <button
@@ -356,6 +396,7 @@ function PosesPage() {
                     {picked ? <CheckIcon className="size-3" /> : <PlusIcon className="size-3" />}
                     {picked ? t('已选') : t('加入配方')}
                   </button>
+                  {compareButton(item)}
                 </div>
 
                 <div className="px-1.5 pt-2.5 pb-1.5">
@@ -440,6 +481,7 @@ function PosesPage() {
                     {picked ? <CheckIcon className="size-3" /> : <PlusIcon className="size-3" />}
                     {picked ? t('已选') : t('加入配方')}
                   </button>
+                  {compareButton(item)}
                 </div>
                 <div className="px-1.5 pt-2 pb-1">
                   <div className="line-clamp-2 text-xs font-semibold">{poseName(item)}</div>
@@ -611,6 +653,17 @@ function PosesPage() {
           })()}
         </DialogContent>
       </Dialog>
+
+      <CompareDialog
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        items={compareItems.map((item) => ({
+          id: item.id,
+          label: `${poseName(item)} · ${term(item.角度)}`,
+          image: `/${poseImagePath(item, false)}`,
+          depthImage: `/${poseImagePath(item, true)}`,
+        }))}
+      />
     </>
   )
 }

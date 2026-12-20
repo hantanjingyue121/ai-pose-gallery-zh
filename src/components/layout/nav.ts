@@ -1,20 +1,29 @@
 import type { LinkProps } from '@tanstack/react-router'
 import {
+  ArmchairIcon,
   BookOpenIcon,
   KeyRoundIcon,
+  LampIcon,
   LayoutDashboardIcon,
+  MountainIcon,
   PersonStandingIcon,
+  ScissorsIcon,
   ShirtIcon,
+  SmileIcon,
   SparklesIcon,
+  SunIcon,
   UserRoundIcon,
   type LucideIcon,
 } from 'lucide-react'
+import type { MaterialKind } from '@/types/gallery'
 
 export interface NavItem {
   title: string
   to: NonNullable<LinkProps['to']>
   icon: LucideIcon
   badge?: string
+  /** 素材库入口用：/materials?kind=hair 等 */
+  search?: { kind: MaterialKind }
 }
 
 export interface NavGroup {
@@ -36,6 +45,17 @@ export const navGroups: NavGroup[] = [
       { title: '动作姿势库', to: '/poses', icon: PersonStandingIcon, badge: '1,439' },
       { title: '服装穿搭库', to: '/costumes', icon: ShirtIcon, badge: '3,224' },
       { title: '人像颜值库', to: '/portraits', icon: UserRoundIcon, badge: '1,499' },
+    ],
+  },
+  {
+    label: '素材库',
+    items: [
+      { title: '发型库', to: '/materials', search: { kind: 'hair' }, icon: ScissorsIcon, badge: '122' },
+      { title: '表情库', to: '/materials', search: { kind: 'expression' }, icon: SmileIcon, badge: '95' },
+      { title: '场景库', to: '/materials', search: { kind: 'scene' }, icon: MountainIcon, badge: '64' },
+      { title: '光影库', to: '/materials', search: { kind: 'light' }, icon: SunIcon, badge: '50' },
+      { title: '道具库', to: '/materials', search: { kind: 'prop' }, icon: LampIcon, badge: '32' },
+      { title: '家具库', to: '/materials', search: { kind: 'furniture' }, icon: ArmchairIcon, badge: '41' },
     ],
   },
   {

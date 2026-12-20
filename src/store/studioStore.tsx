@@ -19,6 +19,7 @@ import { idbRead, idbWrite } from '@/lib/idbStorage'
 import { parseParameterWorkflow, workflowIdentity } from '@/lib/comfyWorkflowParameters'
 import { durableImage, snapshotGeneration } from '@/lib/generationSnapshot'
 import { recipeBackup } from '@/lib/recipeImages'
+import { MATERIAL_META, schemeRecipe, selectedMaterials } from '@/lib/materials'
 import { randomSlot, type RandomScope, type ReferencePools, type ReferenceSlot } from '@/lib/randomRecipe'
 import {
   buildRecipePrompt,
@@ -41,6 +42,8 @@ import type {
   GenerationHistoryItem,
   GptParams,
   ImageProviderId,
+  MaterialItem,
+  MaterialKind,
   PortraitItem,
   PoseItem,
   PixAiParams,
@@ -96,6 +99,9 @@ interface StudioContextValue {
   togglePortrait: (item: PortraitItem) => void
   toggleCostume: (item: CostumeItem) => void
   togglePose: (item: PoseItem) => void
+  setMaterial: (kind: MaterialKind, item: MaterialItem | null) => void
+  toggleMaterial: (item: MaterialItem) => void
+  applySchemeRecipe: (recipe: RecipeState, stylePreset?: string) => void
   addExtraImage: (item: { name: string; url: string }) => void
   removeExtraImage: (id: string) => void
   updateExtraImageName: (id: string, name: string) => void
@@ -130,6 +136,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         costume: parsed.costume ?? null,
         noCostume: Boolean(parsed.noCostume),
         pose: parsed.pose ?? null,
+        materials: parsed.materials && typeof parsed.materials === 'object' ? parsed.materials : {},
         extraImages: Array.isArray(parsed.extraImages) ? parsed.extraImages : [],
       }
     } catch {
@@ -219,6 +226,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           costume: savedRecipe.costume ?? null,
           noCostume: Boolean(savedRecipe.noCostume),
           pose: savedRecipe.pose ?? null,
+          materials: savedRecipe.materials && typeof savedRecipe.materials === 'object' ? savedRecipe.materials : {},
           workflowImages: savedRecipe.workflowImages ?? {},
           workflowImagesIdentity: savedRecipe.workflowImagesIdentity,
           extraImages: Array.isArray(savedRecipe.extraImages) ? savedRecipe.extraImages : [],
@@ -329,6 +337,23 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     toast.success(remove ? t('已移除姿势') : t('已选姿势：{name}（{angle}）', { name: poseName(item), angle: `${term(item.角度)}${useDepth ? t(' · 深度图') : ''}` }))
   }
 
+  const setMaterial = (kind: MaterialKind, item: MaterialItem | null) =>
+    setRecipe((r) => ({ ...r, materials: { ...(r.materials || {}), [kind]: item } }))
+  const toggleMaterial = (item: MaterialItem) => {
+    const current = recipe.materials?.[item.kind]
+    const remove = current?.id === item.id && (current.selectedAngle ?? 0) === (item.selectedAngle ?? 0)
+    setMaterial(item.kind, remove ? null : item)
+    toast.success(remove
+      ? t('已移除{label}', { label: t(MATERIAL_META[item.kind].label) })
+      : t('已选{label}：{name}', { label: t(MATERIAL_META[item.kind].label), name: item.name }))
+  }
+  const applySchemeRecipe = (scheme: RecipeState, stylePreset?: string) => {
+    setRecipe((r) => ({ ...schemeRecipe(scheme), workflowImages: r.workflowImages, workflowImagesIdentity: r.workflowImagesIdentity }))
+    if (stylePreset) setApiConfig((prev) => ({ ...prev, stylePreset }))
+    setCustomPrompt(null)
+    toast.success(t('已载入造型方案'))
+  }
+
   const addExtraImage = (item: { name: string; url: string }) => {
     const newImg: ExtraReferenceImage = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -385,7 +410,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [activeComfyParams, idbHydrated])
 
   const clearRecipe = () => {
-    setRecipe({ portrait: null, costume: null, noCostume: false, pose: null, extraImages: [] })
+    setRecipe({ portrait: null, costume: null, noCostume: false, pose: null, materials: {}, extraImages: [] })
     toast.success(t('已清空配方'))
   }
 
@@ -592,8 +617,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     if (activeTaskRef.current) { toast.error(t('存在待确认任务，请先恢复或明确放弃记录')); return }
     const configSnapshot = apiConfig
     const recipeSnapshot = apiConfig.activeProvider === 'pixai' ? { ...recipe, workflowImages: {}, workflowImagesIdentity: undefined } : recipe
-    const finalPrompt = overridePrompt ?? customPrompt ?? buildRecipePrompt(recipeSnapshot, configSnapshot.stylePreset, configSnapshot.activeProvider === 'comfyui' && recipeSnapshot.workflowImagesIdentity === workflowIdentity(configSnapshot.comfyuiParams.workflowJson) ? Object.values(recipeSnapshot.workflowImages || {}) : [])
-    let record: ActiveTask = { provider: configSnapshot.activeProvider, baseUrl: configSnapshot.providers[configSnapshot.activeProvider].baseUrl, prompt: finalPrompt, negativePrompt, summary: [recipeSnapshot.portrait?.发型名称, recipeSnapshot.noCostume ? '无服装' : recipeSnapshot.costume?.服装名称, recipeSnapshot.pose?.姿势名称].filter(Boolean).join(' + ') || '自定义合成' }
+    const finalPrompt = overridePrompt ?? customPrompt ?? buildRecipePrompt(recipeSnapshot, configSnapshot.stylePreset, configSnapshot.activeProvider === 'comfyui' && recipeSnapshot.workflowImagesIdentity === workflowIdentity(configSnapshot.comfyuiParams.workflowJson) ? Object.values(recipeSnapshot.workflowImages || {}) : [], { provider: configSnapshot.activeProvider })
+    let record: ActiveTask = { provider: configSnapshot.activeProvider, baseUrl: configSnapshot.providers[configSnapshot.activeProvider].baseUrl, prompt: finalPrompt, negativePrompt, summary: [recipeSnapshot.portrait?.发型名称, recipeSnapshot.noCostume ? '无服装' : recipeSnapshot.costume?.服装名称, recipeSnapshot.pose?.姿势名称, ...selectedMaterials(recipeSnapshot).map((m) => m.name)].filter(Boolean).join(' + ') || '自定义合成' }
     isGeneratingRef.current = true
     setIsGenerating(true)
     setGeneratingModel(PROVIDER_META[configSnapshot.activeProvider].models.find((model) => model.value === configSnapshot.providers[configSnapshot.activeProvider].model)?.label || PROVIDER_META[configSnapshot.activeProvider].shortName)
@@ -669,6 +694,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         togglePortrait,
         toggleCostume,
         togglePose,
+        setMaterial,
+        toggleMaterial,
+        applySchemeRecipe,
         addExtraImage,
         removeExtraImage,
         updateExtraImageName,

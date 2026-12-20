@@ -9,14 +9,16 @@ import { Button } from '@/components/ui/button'
 import { buildRecipePrompt } from '@/services/aiGenerator'
 import { useStudio } from '@/store/studioStore'
 import { costumeName, portraitStyle, portraitTitle, poseName, t } from '@/i18n'
+import { MATERIAL_KINDS, MATERIAL_META, materialThumb, selectedMaterials } from '@/lib/materials'
+import { SchemeBar } from './SchemeBar'
 
 export function RecipeDock() {
   const { pathname } = useLocation()
-  const { recipe, apiConfig, isGenerating, setPortrait, setCostume, setPose, toggleRecipePoseDepth, clearRecipe, randomizeRecipe } = useStudio()
+  const { recipe, apiConfig, isGenerating, setPortrait, setCostume, setPose, setMaterial, toggleRecipePoseDepth, clearRecipe, randomizeRecipe } = useStudio()
   const qc = useQueryClient()
   const extraCount = (recipe.extraImages || []).length
   const workflowImages = apiConfig.activeProvider === 'comfyui' && recipe.workflowImagesIdentity === workflowIdentity(apiConfig.comfyuiParams.workflowJson) ? Object.values(recipe.workflowImages || {}) : []
-  const count = [recipe.portrait, recipe.noCostume ? null : recipe.costume, recipe.pose].filter(Boolean).length + extraCount + workflowImages.length
+  const count = [recipe.portrait, recipe.noCostume ? null : recipe.costume, recipe.pose].filter(Boolean).length + selectedMaterials(recipe).length + extraCount + workflowImages.length
 
   // 在合成台、设置页、指南页隐藏底部悬浮栏，避免与页面内组件重复
   if (pathname.startsWith('/studio') || pathname.startsWith('/settings') || pathname.startsWith('/guide')) {
@@ -37,7 +39,7 @@ export function RecipeDock() {
   }
 
   const handleCopyPrompt = async () => {
-    const text = buildRecipePrompt(recipe, apiConfig.stylePreset, workflowImages)
+    const text = buildRecipePrompt(recipe, apiConfig.stylePreset, workflowImages, { provider: apiConfig.activeProvider })
     await navigator.clipboard.writeText(text)
     toast.success(t('已复制提示词'))
   }
@@ -190,6 +192,39 @@ export function RecipeDock() {
             </Link>
           </Button>
         </div>
+      </div>
+
+      {/* 素材槽位（发型/表情/场景/光影/道具/家具）+ 造型方案，横向滚动保持紧凑 */}
+      <div className="mt-1.5 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-lg backdrop-blur-md sm:px-2.5">
+        {MATERIAL_KINDS.map((kind) => {
+          const item = recipe.materials?.[kind]
+          return item ? (
+            <span key={kind} className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted py-0.5 pr-1 pl-0.5 text-[11px]">
+              <img src={materialThumb(item)} alt={item.name} className="size-6 rounded-full object-cover" />
+              <span className="max-w-28 truncate font-medium">{t(MATERIAL_META[kind].label)} · {item.name}</span>
+              <button
+                type="button"
+                aria-label={t('清除{label}参考图', { label: t(MATERIAL_META[kind].label) })}
+                onClick={() => setMaterial(kind, null)}
+                className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="size-3" />
+              </button>
+            </span>
+          ) : (
+            <Link
+              key={kind}
+              to="/materials"
+              search={{ kind }}
+              className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+            >
+              + {t(MATERIAL_META[kind].label)}
+            </Link>
+          )
+        })}
+        <span className="ml-auto shrink-0">
+          <SchemeBar compact />
+        </span>
       </div>
     </div>
   )

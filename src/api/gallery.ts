@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
+import type { CostumeItem, MaterialItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
 
 export const ANGLES = ['正面', '俯视', '仰视', '侧面', '斜侧'] as const
 
@@ -95,6 +95,17 @@ export const costumesQuery = queryOptions({
       return (await res.json()) as CostumeItem[]
     }))
     return lists.flat()
+  },
+})
+
+/** 六个小素材库（表情/发型/场景/光影/道具/家具），来源与许可见 docs/materials-sources.md */
+export const materialsQuery = queryOptions({
+  queryKey: ['gallery', 'materials'],
+  staleTime: Infinity,
+  queryFn: async () => {
+    const res = await fetch('/data/materials-zh.json')
+    if (!res.ok) throw new Error(`加载素材数据失败: HTTP ${res.status}`)
+    return (await res.json()) as MaterialItem[]
   },
 })
 

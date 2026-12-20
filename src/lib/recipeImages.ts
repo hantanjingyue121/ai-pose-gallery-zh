@@ -47,6 +47,7 @@ export function recipeBackup(recipe: RecipeState): RecipeState {
     costume: recipe.costume?.source === 'upload' ? null : recipe.costume,
     noCostume: Boolean(recipe.noCostume),
     pose: recipe.pose?.source === 'upload' ? null : recipe.pose,
+    materials: { ...(recipe.materials || {}) },
     extraImages: [],
     workflowImages: {},
   }

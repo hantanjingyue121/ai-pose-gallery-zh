@@ -139,6 +139,29 @@ function DashboardPage() {
         </Link>
       </div>
 
+      {/* 素材库快捷入口：发型/表情/场景/光影/道具/家具 */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-[20px] bg-muted p-3">
+        <span className="text-sm font-semibold">{t('素材库')}</span>
+        <span className="text-xs text-muted-foreground">404</span>
+        {([
+          ['hair', '发型库', 122],
+          ['expression', '表情库', 95],
+          ['scene', '场景库', 64],
+          ['light', '光影库', 50],
+          ['prop', '道具库', 32],
+          ['furniture', '家具库', 41],
+        ] as const).map(([kind, label, count]) => (
+          <Link
+            key={kind}
+            to="/materials"
+            search={{ kind }}
+            className="rounded-full bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground"
+          >
+            {t(label)} ({count})
+          </Link>
+        ))}
+      </div>
+
       {/* 热门人像 Top10 速选区 */}
       <section className="rounded-[20px] bg-muted p-4">
         <div className="flex items-center justify-between gap-2">

@@ -69,6 +69,38 @@ export interface PortraitItem {
   检索: string
 }
 
+/** 六个小素材库（表情/发型/场景/光影/道具/家具），来源与许可见 docs/materials-sources.md */
+export type MaterialKind = 'expression' | 'hair' | 'scene' | 'light' | 'prop' | 'furniture'
+
+export interface MaterialAngle {
+  label: string
+  labelEn: string
+  thumb: string
+  image: string
+}
+
+export interface MaterialItem {
+  kind: MaterialKind
+  id: string
+  name: string
+  category: string
+  group: string
+  /** 中文描述（提示词） */
+  zh: string
+  /** 英文描述（提示词） */
+  en: string
+  thumb: string
+  image: string
+  angles: MaterialAngle[]
+  /** 已选视角/变体下标，缺省 0 */
+  selectedAngle?: number
+  source: string
+  license: string
+  sourceUrl: string
+  extra?: Record<string, string>
+  search: string
+}
+
 export interface ExtraReferenceImage {
   role?: 'character_sheet'
   id: string
@@ -82,6 +114,8 @@ export interface RecipeState {
   /** 无服装模式：生成时不使用服装参考图（已选服装保留但被忽略） */
   noCostume?: boolean
   pose: PoseItem | null
+  /** 六个小素材库的可选槽位（发型/场景为正式槽位，其余为附加素材槽位） */
+  materials?: Partial<Record<MaterialKind, MaterialItem | null>>
   workflowImages?: Record<string, ExtraReferenceImage>
   workflowImagesIdentity?: string
   extraImages?: ExtraReferenceImage[]

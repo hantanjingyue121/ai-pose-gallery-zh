@@ -19,10 +19,11 @@ import { t } from '@/i18n'
 
 export function AppSidebar() {
   const pathname = useLocation({ select: (l) => l.pathname })
+  const searchKind = useLocation({ select: (l) => (l.search as { kind?: string }).kind })
   const active = activeNavTo(pathname)
   const { recipe } = useStudio()
-  const count = [recipe.portrait, recipe.noCostume ? null : recipe.costume, recipe.pose].filter(Boolean).length
-  const total = recipe.noCostume ? 2 : 3
+  const count = [recipe.portrait, recipe.noCostume ? null : recipe.costume, recipe.pose, ...Object.values(recipe.materials || {})].filter(Boolean).length
+  const total = (recipe.noCostume ? 2 : 3) + 6
 
   return (
     <Sidebar collapsible="icon">
@@ -50,9 +51,9 @@ export function AppSidebar() {
             <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>
             <SidebarMenu>
               {group.items.map((item) => (
-                <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton asChild isActive={item.to === active} tooltip={t(item.title)}>
-                    <Link to={item.to}>
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={item.search ? pathname === item.to && searchKind === item.search.kind : item.to === active} tooltip={t(item.title)}>
+                    <Link to={item.to} search={item.search}>
                       <item.icon />
                       <span className="flex-1 truncate">{t(item.title)}</span>
                       {item.badge && (
